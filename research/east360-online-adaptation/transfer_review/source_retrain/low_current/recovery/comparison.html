@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EAST 低电流预警配对回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground,#24292e)}
+nav{display:flex;gap:6px;flex-wrap:wrap}button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--border,#aaa);border-radius:var(--radius,6px);color:inherit;background:transparent;cursor:pointer}button[aria-pressed=true]{background:var(--secondary,#eee);font-weight:700;border-color:var(--foreground,#333)}
+#context{font-size:12px;color:var(--muted-foreground,#686868);margin:12px 0 3px}
+.row,.head{display:grid;grid-template-columns:minmax(125px,1.15fr) minmax(64px,.52fr) minmax(95px,1.4fr);align-items:center;gap:12px}
+.row{border-bottom:1px solid var(--border,#ddd);min-height:49px;font-size:13px}.head{min-height:32px;font-size:12px;color:var(--muted-foreground,#686868)}.name{font-weight:550}.num,.label{font-variant-numeric:tabular-nums}.num small{display:block;color:var(--muted-foreground,#686868);font-size:11px}.meter{height:7px;border-radius:3px;position:relative;background:var(--secondary,#e9e9e9);margin:3px 0 1px}.fill{height:100%;border-radius:3px;background:var(--chart-2,#00847f)}.over{background:var(--warning,#bb6c1c)}.limit{position:absolute;top:-3px;height:13px;border-left:2px dashed var(--foreground,#252525)}.label{font-size:12px}.note{margin:10px 0 2px;font-size:12px;color:var(--muted-foreground,#686868)}@media(max-width:440px){.row,.head{gap:7px;grid-template-columns:minmax(105px,1.15fr) minmax(51px,.48fr) minmax(84px,1fr)}.name{font-size:12px}}
+</style>
+<nav aria-label="选择计分范围"><button type="button" data-scope="0" aria-pressed="true">低电流档</button><button type="button" data-scope="1" aria-pressed="false">全部 2,593 炮</button></nav>
+<p id="context" aria-live="polite"></p><div class="head"><span>策略</span><span>及时炮数</span><span>正常炮误报率</span></div><div id="rows"></div><p class="note">虚线标出 15% 误报率。近窗为首报提前超过 30 毫秒、至多 3 秒。</p>
+<script>
+const rows=[["原 791 策略",[249,193,60],[791,676,249]],["原低档专用策略",[213,188,24],[755,671,213]],["25 ms 确认＋波形纠错",[233,207,23],[775,690,212]],["保留专用报警＋补救层纠错",[258,204,42],[800,687,231]],["保留专用报警＋仅原模型纠错",[262,208,41],[804,691,230]]];
+function show(index) {
+ const normal=[166,1575][index],disrupted=[328,1018][index],max=[40,20][index];
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.scope)===index));
+ document.getElementById('context').textContent=disrupted.toLocaleString()+' 个破裂炮 · '+normal.toLocaleString()+' 个正常炮';
+ document.getElementById('rows').innerHTML=rows.map(row=>{
+  const [timely,near,fp]=row[index+1],rate=100*fp/normal;
+  return '<div class="row"><span class="name">'+row[0]+'</span><span class="num">'+timely+'<small>近窗 '+near+'</small></span><div><span class="label">'+rate.toFixed(2)+'% · '+fp+' 炮</span><div class="meter"><div class="fill '+(rate>=15?'over':'')+'" style="width:'+rate/max*100+'%"></div><span class="limit" style="left:'+15/max*100+'%"></span></div></div></div>';
+ }).join('');
+}
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>show(Number(b.dataset.scope))));show(0);
+</script></html>

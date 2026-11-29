@@ -160,7 +160,7 @@ def unit_waveforms(x):
     return phi / np.linalg.norm(phi, axis=1, keepdims=True)
 
 
-def correct_after_shot(weights, phi, t, score, line, kind, down):
+def correct_after_shot(weights, phi, t, score, line, kind, down, *, max_norm=1.):
     """Change the next shot's weights using the issued scores and the revealed outcome."""
     row, direction, step = None, "hold", 0.
     updated = weights
@@ -182,7 +182,7 @@ def correct_after_shot(weights, phi, t, score, line, kind, down):
         assert row >= 1
         delta = step * (phi[row - 1] + phi[row]) / 2.
         updated = weights - delta if direction == "lower" else weights + delta
-        updated = updated / max(1., np.linalg.norm(updated))
+        updated = updated / max(1., np.linalg.norm(updated) / max_norm)
     return updated, {"direction": direction, "endpoint": row, "step": float(step),
                      "score_at_pair": None if row is None else float(score[row]),
                      "delta_norm": float(np.linalg.norm(updated - weights)),

@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+from scipy.signal import lfilter
+from threadpoolctl import threadpool_limits
+
 from model import (
     ROOT,
     classify,
@@ -28,8 +31,6 @@ from model import (
     windows,
 )
 from replay import History, run
-from scipy.signal import lfilter
-from threadpoolctl import threadpool_limits
 
 
 class Variant(NamedTuple):
@@ -184,7 +185,7 @@ class State:
 
 
 class LowCurrent:
-    def __init__(self, hard_negatives=False, isolated=False):
+    def __init__(self, hard_negatives=False, isolated=False, only=None):
         if hard_negatives and isolated:
             raise ValueError("choose one set of low-current variants")
         self.variants, self.suffix = VARIANTS, "low"
@@ -197,7 +198,10 @@ class LowCurrent:
         self.normal_windows = deque(maxlen=128)
         self.normal_contexts = deque(maxlen=128)
         self.low_count = 0
-        self.states = {name: State() for name in self.variants}
+        names = self.variants if only is None else only
+        if not names or any(name not in self.variants for name in names):
+            raise ValueError("unknown or empty low-current variant selection")
+        self.states = {name: State() for name in names}
 
     def issue(self, bundle, sid, grid, t, raw, parts, global_features, parent_margin, parent_first):
         current, gate = route_current(raw[:, 0], grid)
@@ -248,8 +252,8 @@ class LowCurrent:
             for key in ("band", "levels"):
                 inputs["solo_" + key] = np.column_stack((waves[key], source_logits["band"], local_margin)).astype(np.float32)
         scores = {}
-        for name, variant in self.variants.items():
-            state = self.states[name]
+        for name, state in self.states.items():
+            variant = self.variants[name]
             hist = state.history
             effective_alpha = float(np.clip(variant.alpha + (variant.alpha * len(state.normal_errors)
                                                               - sum(state.normal_errors)) / 32., .02, .25))
@@ -290,8 +294,8 @@ class LowCurrent:
             self.normal_windows.append((self.low_count, t, inputs[key]))
             if context is not None:
                 self.normal_contexts.append(context)
-        for name, variant in self.variants.items():
-            state = self.states[name]
+        for name, state in self.states.items():
+            variant = self.variants[name]
             a = receipt["arms"][name]
             score = scores[name]
             kind, lead = classify(a["first"], down, 30.)
@@ -327,7 +331,7 @@ class LowCurrent:
                            for name, s in self.states.items()}}
 
     def restore(self, saved):
-        if list(saved["states"]) != list(self.variants):
+        if list(saved["states"]) != list(self.states):
             raise ValueError("saved low-current variants differ")
         self.prefixes.extend(saved["prefixes"])
         self.aux_prefixes.extend(saved.get("aux_prefixes", []))
