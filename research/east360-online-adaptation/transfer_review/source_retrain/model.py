@@ -25,10 +25,10 @@ START_SAMPLES = 32
 STRIDE = 5
 
 
-def read(device, sid):
+def read(device, sid, columns=COLS):
     sig = data.read_signals(device, sid)
-    x = sig["values"][:, COLS].astype(float)
-    x[~sig["available"][:, COLS]] = np.nan
+    x = sig["values"][:, columns].astype(float)
+    x[~sig["available"][:, columns]] = np.nan
     return sig["times"], x
 
 
@@ -130,9 +130,11 @@ def sustained(z):
     return np.r_[-1e4, np.minimum(z[:-1], z[1:])]
 
 
-def cutoff(source_peaks, normal_peaks=(), alpha=.15):
+def cutoff(source_peaks, normal_peaks=(), alpha=.15, *, normal_weights=None):
     values = np.r_[source_peaks, np.array(normal_peaks, dtype=float)]
-    weights = np.r_[np.full(len(source_peaks), 16. / len(source_peaks)), np.ones(len(normal_peaks))]
+    if normal_weights is None:
+        normal_weights = np.ones(len(normal_peaks))
+    weights = np.r_[np.full(len(source_peaks), 16. / len(source_peaks)), normal_weights]
     order = np.argsort(values, kind="stable")
     idx = np.searchsorted(np.cumsum(weights[order]), weights.sum() * (1. - alpha) - 1e-10)
     return float(np.nextafter(values[order[idx]], np.inf))

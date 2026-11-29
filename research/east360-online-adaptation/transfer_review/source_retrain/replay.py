@@ -64,13 +64,13 @@ class History:
     mix: float = 0.
     tree: object = None
 
-    def update(self, x, t, down, kind, score, first, rank):
-        batch = examples(x, t, down, 125., 30., kind, score, first)
+    def update(self, x, t, down, kind, score, first, rank, *, every=32, sampler=examples):
+        batch = sampler(x, t, down, 125., 30., kind, score, first)
         self.samples.append(batch)
         self.d += int(down is not None and np.any(batch[1] == 1))
         self.n += int(down is None and len(batch[1]) > 0)
         support = min(self.d, self.n)
-        if len(self.samples) % 32 == 0 and support >= 8:
+        if len(self.samples) % every == 0 and support >= 8:
             self.tree = fit(self.samples)
             self.version = rank
             self.mix = min(.85, support / (support + 16.))
@@ -90,7 +90,7 @@ def write_record(stream, record):
     return line
 
 
-def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out=None, resume=None, shots=None):
+def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out=None, resume=None, shots=None, low_study=None):
     bundle = joblib.load(bundle_path)
     assert tuple(bundle["channels"]) == CHANNELS
     source = bundle["coordinates"]
@@ -105,6 +105,10 @@ def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out
         policies = {name: ARMS["full"] for name in ("full", "per_shot")}
         weights = np.zeros(4 * len(CHANNELS) + 2)
         stem = f"{cohort}_immediate"
+    if low_study is not None:
+        if not each_shot or old_cache is not None:
+            raise ValueError("the low-current route uses the original per-shot parent")
+        stem = f"{cohort}_{low_study.suffix}"
     history = {name: History() for name in policies}
     if resume is None:
         ids = ids_for(cohort)
@@ -116,6 +120,10 @@ def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out
             raise ValueError("continuation requires unique increasing shot IDs after the saved last shot")
         if memory["source_sha256"] != model_sha or tuple(memory["channels"]) != CHANNELS:
             raise ValueError("continuation source model or feature contract differs")
+        if ("low_current" in memory) != (low_study is not None):
+            raise ValueError("use the matching low-current or original replay entry point for this checkpoint")
+        if low_study is not None:
+            low_study.restore(memory["low_current"])
         history = {name: History(**fields) for name, fields in memory["states"].items()}
         if each_shot and "per_shot" not in history:
             raise ValueError("next-shot correction requires its own saved history and weights")
@@ -129,11 +137,15 @@ def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out
         before = coordinates(past_prefixes, source)
         origin, suffix = memory["rank"], 0
         stem = f"continue_{ids[0]}_{ids[-1]}" + ("_immediate" if each_shot else "")
+        if low_study is not None:
+            stem += "_" + low_study.suffix
     advanced = data.read_advanced_time("EAST")
     records = {"cohort": cohort, "order_sha256": sha256(",".join(map(str, ids)).encode()).hexdigest(),
                "source_sha256": model_sha, "suffix_starts_at_rank": suffix + 1, "shots": len(ids)}
     if resume is not None:
         records["previous_rank"] = origin
+    if low_study is not None:
+        records["variants"] = list(low_study.states)
     with (out / f"{stem}_protocol.json").open("x") as stream:
         write_record(stream, records)
     with gzip.open(out / f"{stem}_issued.jsonl.gz", "xt") as receipts, gzip.open(
@@ -178,8 +190,14 @@ def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out
                                 "target_weight": hist.mix, "score_sha256": sha256(score.tobytes()).hexdigest()}
                 if name == "per_shot":
                     issued[name]["w_in_sha256"] = sha256(weights.tobytes()).hexdigest()
+                    if low_study is not None:
+                        parent_margin = z - line
                 curves[name] = score
-            sealed = write_record(receipts, {"rank": rank, "shot": sid, "arms": issued})
+            receipt = {"rank": rank, "shot": sid, "arms": issued}
+            if low_study is not None:
+                receipt["low_current"], low_pending = low_study.issue(
+                    bundle, sid, grid, t, raw, parts, matrices[True], parent_margin, issued["per_shot"]["first"])
+            sealed = write_record(receipts, receipt)
             receipts.flush()
             _, down = data.read_outcome("EAST", sid)
             out_arms = {}
@@ -201,12 +219,15 @@ def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out
             ip_ka = float(np.median(np.abs(ip)) / 1000.) if len(ip) else None
             off = np.abs((present[0] - source[0]) / source[1])
             aligned = np.abs((present[0] - post[0]) / post[1])
-            write_record(ledger, {"rank": rank, "shot": sid, "down": down, "ip0_ka": ip_ka,
-                                  "duration_ms": float((times[-1] - times[0]) * 1000), "raw_points": len(times),
-                                  "advanced_ms": advanced.get(sid) if down is not None else None,
-                                  "prefix_abs_source_z": [float(v) if np.isfinite(v) else None for v in off],
-                                  "prefix_abs_aligned_z": [float(v) if np.isfinite(v) else None for v in aligned],
-                                  "pre_reveal_sha256": sha256(sealed.encode()).hexdigest(), "arms": out_arms})
+            graded = {"rank": rank, "shot": sid, "down": down, "ip0_ka": ip_ka,
+                      "duration_ms": float((times[-1] - times[0]) * 1000), "raw_points": len(times),
+                      "advanced_ms": advanced.get(sid) if down is not None else None,
+                      "prefix_abs_source_z": [float(v) if np.isfinite(v) else None for v in off],
+                      "prefix_abs_aligned_z": [float(v) if np.isfinite(v) else None for v in aligned],
+                      "pre_reveal_sha256": sha256(sealed.encode()).hexdigest(), "arms": out_arms}
+            if low_study is not None:
+                graded["low_current"] = low_study.learn(low_pending, receipt["low_current"], down, rank)
+            write_record(ledger, graded)
             past_prefixes.append(present)
             before = after
             if rank % 256 == 0 or rank == origin + len(ids):
@@ -217,6 +238,8 @@ def run(bundle_path, cohort, out, old_cache=None, *, each_shot=False, memory_out
                    "rank": origin + len(ids), "prefixes": list(past_prefixes), "states": states}
         if each_shot:
             payload["waveform_correction"] = weights
+        if low_study is not None:
+            payload["low_current"] = low_study.export()
         with memory_out.open("xb") as stream:
             joblib.dump(payload, stream, compress=3)
 
