@@ -11,7 +11,7 @@
       "pytest": "9.0.2",
       "torch": "2.11.0+cu128"
     },
-    "platform": "Linux-7.0.0-30-generic-x86_64-with-glibc2.39",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
     "python": "3.11.14",
     "python_executable_name": "python"
   },
@@ -50,9 +50,14 @@
       "sha256": "f4d353d052d4e3cfcc02afab1cc9dcc109c57e4c213cbbabd2c3f31f536aee53"
     },
     {
-      "bytes": 5451,
+      "bytes": 54259,
+      "path": "config/current_mainline_20260831_manifest.json",
+      "sha256": "27067660dacf05969a78a85e8fac7512d449e90a081c8ad88e99a244936487f4"
+    },
+    {
+      "bytes": 5593,
       "path": "config/mainline_code_manifest.json",
-      "sha256": "a8d0539e80cca635b8e242005fc10372312504662bce2aa5843a46c96ee75651"
+      "sha256": "0247eefffda9088bb14d7ba9b6bf07d526246fa56184365257989241457e66fe"
     },
     {
       "bytes": 823,
@@ -80,9 +85,29 @@
       "sha256": "dc0482d41cb20059a34c749ab3d2eaa10e185401efd34eedb0642757462c0eea"
     },
     {
+      "bytes": 35640,
+      "path": "experiments/transfer_methods_2026/audit_adv25_decision.py",
+      "sha256": "cf3985194147b0119296858b4a8457d1fca45b8011909f696382f80aba728602"
+    },
+    {
+      "bytes": 21132,
+      "path": "experiments/transfer_methods_2026/audit_current_mainline.py",
+      "sha256": "48aa3329db45ddb61770b4fa4bb8cf1b2514f801ab10a7a4604de5ea1c901751"
+    },
+    {
+      "bytes": 36370,
+      "path": "experiments/transfer_methods_2026/audit_online_physics_attribution.py",
+      "sha256": "3b8f7a22eba065de71623ecc9d5f11f2f3f82f477e28ca61d5eb14705e442197"
+    },
+    {
       "bytes": 23990,
       "path": "experiments/transfer_methods_2026/build_equal_label_budget_report.py",
       "sha256": "848f33cc9485909df2264c50bc4765b90b9946ff7a3757f2361aef1efc430b34"
+    },
+    {
+      "bytes": 23942,
+      "path": "experiments/transfer_methods_2026/build_mainline_receipt.py",
+      "sha256": "f5b831c75bbb6c76197374de72cfba958d65dd9671aee5a98c26b8ebaf2ad4e1"
     },
     {
       "bytes": 7235,
@@ -120,19 +145,44 @@
       "sha256": "bc0fac50360e42e1e40fa390d97e2a39883dcf9b14a0973bc61449b3dc7a8807"
     },
     {
-      "bytes": 7788,
+      "bytes": 9181,
       "path": "experiments/transfer_methods_2026/evaluate_dynamic_positive_gate.py",
-      "sha256": "a6653916c5d608a5bb6a2ad036d2ffbdc0a4d4852d6cdf79256c92e192dd82d7"
+      "sha256": "7d230728dd3c7628fcf67bae88fd0f4b8d269c9d57750c36740002405d191d59"
     },
     {
-      "bytes": 17541,
+      "bytes": 19565,
       "path": "experiments/transfer_methods_2026/grid_search.py",
-      "sha256": "42c044a7ed1924fa82777d024b80e829125ae3e8e065ab053211a1222b23ae5b"
+      "sha256": "7349b271e40819c4fe6fc8917b2f60d85839370ac39892345c17fdc4fe438257"
+    },
+    {
+      "bytes": 18018,
+      "path": "experiments/transfer_methods_2026/jtext_causal_memory.py",
+      "sha256": "f20cb43945af693f567cee5c29fb4d314e125a9374fc82e221bcf744e8fc46f5"
+    },
+    {
+      "bytes": 33413,
+      "path": "experiments/transfer_methods_2026/jtext_episodic_adapter.py",
+      "sha256": "1781222b7b1837ff9b1d7178603f3a869a93008319edb9d271779b69b29e165f"
+    },
+    {
+      "bytes": 6925,
+      "path": "experiments/transfer_methods_2026/jtext_label_contract.py",
+      "sha256": "377249bd672909f92a5d1ebde521ae7238349ab7ab7c20fff2cf44cfc4e1f730"
+    },
+    {
+      "bytes": 7987,
+      "path": "experiments/transfer_methods_2026/jtext_query_policy.py",
+      "sha256": "dec2a8d7eb2a0ad445f2af3b6679dc0023e6c0ee208340ecfd363d6716937e47"
     },
     {
       "bytes": 17875,
       "path": "experiments/transfer_methods_2026/jtext_source_baseline.py",
       "sha256": "9433542702dd371d7f533868d7c9f363e77d5a3ff74441c17cb849666b66a556"
+    },
+    {
+      "bytes": 5081,
+      "path": "experiments/transfer_methods_2026/mainline_paths.py",
+      "sha256": "cdf6c457bfb0ceac2eb222d4db41c6c7071e4bc57c582127f3d0662df610869f"
     },
     {
       "bytes": 29400,
@@ -265,9 +315,14 @@
       "sha256": "7b8ef168812a4f50f8b58cf63afdba68405d19d9d05120bc0182c7804e9e93a8"
     },
     {
-      "bytes": 19834,
+      "bytes": 20718,
       "path": "experiments/transfer_methods_2026/rebuilt_harness.py",
-      "sha256": "3c4ee629ced2c79adf87447dc9b1c8c78ba03520c26d076a115340843e42029b"
+      "sha256": "3c775daccde2376a7d28eb063a368b655035e932af82dd61a3e55b66241585ae"
+    },
+    {
+      "bytes": 18569,
+      "path": "experiments/transfer_methods_2026/reproduce_advanced25_chain.py",
+      "sha256": "6cab3ec5110fcfa7a0e98b468ce0a4fbaf5891f4306e7527745e968df71ca503"
     },
     {
       "bytes": 15770,
@@ -290,14 +345,54 @@
       "sha256": "81123251fa8290b7bf751ca04f0f56a3db5dbba59373cdcd80e4270de38cde27"
     },
     {
+      "bytes": 20484,
+      "path": "experiments/transfer_methods_2026/run_east_v3c_classfirst_mainline.py",
+      "sha256": "befa60406199368dd175abf5ac02894ccefdcfbea7160c2b91fe8a111d31f7f8"
+    },
+    {
+      "bytes": 24205,
+      "path": "experiments/transfer_methods_2026/run_east_v3c_success_mainline.py",
+      "sha256": "9f04fc218ff837d23d258bb3cdace3cd6149952fb6333df16f33bc2e91f269df"
+    },
+    {
       "bytes": 34003,
       "path": "experiments/transfer_methods_2026/run_equal_label_budget_ablation.py",
       "sha256": "592143f329ea5a16e6e8676913f301ef58bf6e1fcda1b4873fb2a2091a0c4f4e"
     },
     {
-      "bytes": 16030,
+      "bytes": 17453,
+      "path": "experiments/transfer_methods_2026/run_jtext_adv25_active_mainline.py",
+      "sha256": "1855e52271fcf54ea7b635a2547ffec313a44c73e8f975d6ec62254ce21ac92a"
+    },
+    {
+      "bytes": 25529,
+      "path": "experiments/transfer_methods_2026/run_jtext_advanced25_ablation.py",
+      "sha256": "7737fa02e56033fc20c1776be83d13e18c773667cb8e0c377b762ba349e305df"
+    },
+    {
+      "bytes": 55772,
+      "path": "experiments/transfer_methods_2026/run_jtext_causal_memory_ablation.py",
+      "sha256": "5588f4ad5133897d72d893dcf65fa0b1797ec3290d7d36ea63997fc0f203e23b"
+    },
+    {
+      "bytes": 40939,
+      "path": "experiments/transfer_methods_2026/run_jtext_episodic_online.py",
+      "sha256": "dc28ad17ab072ee677448ea9887bdc16fa02c07f6f35f469ff7c331906f71f83"
+    },
+    {
+      "bytes": 61613,
+      "path": "experiments/transfer_methods_2026/run_jtext_rebuilt17_online.py",
+      "sha256": "0ec0015042c9f3ecf19f9f1e00d89a6f799a405cb2f8db9858eed18587da0996"
+    },
+    {
+      "bytes": 22642,
+      "path": "experiments/transfer_methods_2026/run_jtext_v3c_online.py",
+      "sha256": "677f7d64839999bcdf1bcbea0cbb704f689cc33d28474f939be76ccd804a8234"
+    },
+    {
+      "bytes": 17751,
       "path": "experiments/transfer_methods_2026/run_online_active_a1.py",
-      "sha256": "4f8f9391ec9cc1cfcff4d6f83547ead374952b63b914a566832ef060020d2ae8"
+      "sha256": "dfba556ccb2c10d16462e10dc5edc047cf03b447866cebd556dbafdc1a259332"
     },
     {
       "bytes": 14356,
@@ -320,9 +415,9 @@
       "sha256": "a7914f115ba299d3dc78a8d6bbadd2634a8dfcf11369eb21d0d5b699a1fe0832"
     },
     {
-      "bytes": 32419,
+      "bytes": 47797,
       "path": "experiments/transfer_methods_2026/run_two_timescale_online.py",
-      "sha256": "5d3aebfe660bf67dd5b50489018710c6b27299d6944c7de7697ad41c80e72f71"
+      "sha256": "b426654989bd39428ca1f7ec174dd15b32b800ca44bbec3b8ebf842aa71ba5b7"
     },
     {
       "bytes": 193602,
@@ -330,24 +425,429 @@
       "sha256": "d08a1ecd6d4ae7ffd758a4f7741d5ee8d5c5f4de6e67e21d2b39926a38f97300"
     },
     {
-      "bytes": 6231,
+      "bytes": 10510,
       "path": "experiments/transfer_methods_2026/shot_alarm.py",
-      "sha256": "bd4462afa1c5fa718da1973fb4b51a6b149db2eb170b546f66268c6d5682c12a"
+      "sha256": "ecc564305b917567de7f840714d9a19f097abbc5a29bee8dcebf69c1c745aebe"
     },
     {
-      "bytes": 25130,
+      "bytes": 7151,
+      "path": "experiments/transfer_methods_2026/support_label_audit.py",
+      "sha256": "47d6cf3d28c64a47af6d09d3c81202d631d6c5c50776bc3e1052781b4c7362cc"
+    },
+    {
+      "bytes": 31062,
       "path": "experiments/transfer_methods_2026/train_jtext_source_transformer.py",
-      "sha256": "1737a465e7b4d6b8a0e30f58d97bac76824744f8d01275df3509f3a82dcdf4a5"
+      "sha256": "880e3d0b1f06dadf2554ce4b4a410264beda3b7848dc8b7d313299fd781bcfdf"
     },
     {
-      "bytes": 53767,
+      "bytes": 47458,
       "path": "experiments/transfer_methods_2026/two_timescale_online_adapter.py",
-      "sha256": "fadd2050a7253487ef289cd88de8b1769fc4aea3df3d03186cc2e36b0d3d80fc"
+      "sha256": "6816c950b5eb288ae856d2649d7f67ad371942dec5856b8ed77ffc055492b4ef"
     },
     {
       "bytes": 62577,
       "path": "experiments/transfer_methods_2026/unified_online_value.py",
       "sha256": "6c34e285337cb3c26e03a047e7ed2ce6466bf91845bcd9fba364f51445d757f8"
+    },
+    {
+      "bytes": 6068,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/advanced_time_labels.py",
+      "sha256": "4a94190f84fe542ce44c266e4cb9209b879b72a1fc25f3b696db3e4bbc000c32"
+    },
+    {
+      "bytes": 31139,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/build_east_expert_mixture_report.py",
+      "sha256": "6eb4a8db5090108446b26ce9d1b71ff5a4a933f989993575d268a43b0ec49ec4"
+    },
+    {
+      "bytes": 20212,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/common.py",
+      "sha256": "880f22baae40efaaa90c96165dd9eb84ef9c4bd77501f66af1e3b5904bbd39ac"
+    },
+    {
+      "bytes": 8941,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/dual_threshold_alarm.py",
+      "sha256": "2df6674425c1db2b00e4a953eff21a3a0c73d263056a4031db0500375093fc59"
+    },
+    {
+      "bytes": 5375,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/dynamic_hazard_adapter.py",
+      "sha256": "b5948067002ff140dd428f0541eeeffdc71b76a49d663742119a4b97cdd755a8"
+    },
+    {
+      "bytes": 20546,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/east_online_expert_mixture.py",
+      "sha256": "54ed8c407505217d32ab10b5894258058b1930ca78846c23f01f6784334ae9e5"
+    },
+    {
+      "bytes": 6854,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/east_private23_sidecar.py",
+      "sha256": "6aada0d9f2334c17d88688acdb8b29378a8db465b1520a6401d3d9c62941d593"
+    },
+    {
+      "bytes": 25225,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/east_private_continual.py",
+      "sha256": "bc0fac50360e42e1e40fa390d97e2a39883dcf9b14a0973bc61449b3dc7a8807"
+    },
+    {
+      "bytes": 7788,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/evaluate_dynamic_positive_gate.py",
+      "sha256": "a6653916c5d608a5bb6a2ad036d2ffbdc0a4d4852d6cdf79256c92e192dd82d7"
+    },
+    {
+      "bytes": 2461,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/evaluate_jtext_expert_mixture.py",
+      "sha256": "18158b4739862452cc0fb1dd394d574b272f18b99e40ec5492f6fb57b33f04f1"
+    },
+    {
+      "bytes": 20098,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/grid_search.py",
+      "sha256": "9a3d6d82d6f54add84820efed05cc56293b53c36680594559f1dfdcb82873a46"
+    },
+    {
+      "bytes": 30116,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/jtext_online_adapter.py",
+      "sha256": "795ca27186ab78277a88d3c52cad9e4b2d67d2c5f1875e9fc8a2ca2a9e7087cb"
+    },
+    {
+      "bytes": 19387,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/jtext_online_io.py",
+      "sha256": "d1ce9519a95fdfd9c867d14c94012071eabf31567a03d8258e370b5caf501f2d"
+    },
+    {
+      "bytes": 29400,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/online_active_audit.py",
+      "sha256": "593fddb8280d25090994143e04f9182b5a34ba3192bd2b951ea35f9a670a2347"
+    },
+    {
+      "bytes": 10288,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/online_auxiliary.py",
+      "sha256": "13ab893460cb78257b6ed08b50920b0232d757cdde69f7e4cac1065a00494f27"
+    },
+    {
+      "bytes": 53853,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/online_episode_value_v3.py",
+      "sha256": "116eb43d9153833f677ff8c04da80c399b32b77125e4cdebc250c436294376fe"
+    },
+    {
+      "bytes": 9418,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/online_evidence.py",
+      "sha256": "58d9c0e850c84845dec70b7f65805d8b86fa2b198ba4baefb51e25fe5b7c71f1"
+    },
+    {
+      "bytes": 9903,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/online_protected_residual.py",
+      "sha256": "09565ef336fb3b9bf3479111957af08503e89801e287b32073a0a13edfef8bc9"
+    },
+    {
+      "bytes": 34920,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/online_timescale_ablation.py",
+      "sha256": "9b2389be0bcb94fe742f051f603a51c795250fa8e00095ac6aca3a04d749f0f1"
+    },
+    {
+      "bytes": 20819,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/rebuilt_harness.py",
+      "sha256": "691e2e5bce053fb0a9ce600a4bea00cb07a46417fc8af2b27db0b5e5c42e2bc8"
+    },
+    {
+      "bytes": 15770,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/reverse_online_value.py",
+      "sha256": "9e1e0f2bcac6218ca88dc69ecd9ce191febfda056c3404cbdd8f4c41d2944e61"
+    },
+    {
+      "bytes": 21927,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_dynamic_hazard_adapter.py",
+      "sha256": "57217687e248acda40c660074165645bb1989bef400d56eec97e0223f31760b8"
+    },
+    {
+      "bytes": 36111,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_east_online_expert_mixture.py",
+      "sha256": "cf5127dbd0de77860379d06a720037d2e73343c92d688694a964431add065c2a"
+    },
+    {
+      "bytes": 23775,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_east_private23_online.py",
+      "sha256": "54d048fe0f2bda4013a0bc26aa8dfc99599f65dd7183357e1225af6475eaac3c"
+    },
+    {
+      "bytes": 68193,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_jtext_online_active.py",
+      "sha256": "0ceadd817c5b822c8aebad066daacad4784f225562508c34da6876e2398ff0b4"
+    },
+    {
+      "bytes": 13311,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_jtext_online_expert_mixture.py",
+      "sha256": "f83bd45ff1b11e4c5e8a6bc11f09ec64eaecabb1f0859a419d9f16b2de37add7"
+    },
+    {
+      "bytes": 20615,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_online_active_a1.py",
+      "sha256": "0c0009b2e2048b311a96bdedee4cb160c184ba01f56f01ab1cbb2e315578eff1"
+    },
+    {
+      "bytes": 14356,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_online_active_a3.py",
+      "sha256": "6f293b32bcfa98dcda259496d40650c306353c5dcc941f8918d2e428f08bf5c0"
+    },
+    {
+      "bytes": 15547,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_online_protected_residual.py",
+      "sha256": "29c8501c6af98779e979ba35de750bc5979be2c81296911cd3531b3c46b0bdf3"
+    },
+    {
+      "bytes": 63966,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_selected_full_mainline.py",
+      "sha256": "b942071090ded6809289a7615c4c48caa8bb669eabb571e13edb5330f087ed4a"
+    },
+    {
+      "bytes": 32684,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_two_timescale_online.py",
+      "sha256": "05cde71109208542f629c8b1c8c1b8cb04ae2cff40b48fd2dfd4e7c6688b8739"
+    },
+    {
+      "bytes": 211350,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/run_unified_online_active.py",
+      "sha256": "516816eb66aa329a6cc8aa0491e76e8aafdb8386571361ff3d070b6fdc9fd132"
+    },
+    {
+      "bytes": 47126,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/selected_mainline_contract.py",
+      "sha256": "f4a6ba5e4ab9060eed5e367acf011c80e89aefacebb050115d2784ef57e4f1dc"
+    },
+    {
+      "bytes": 11204,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/shot_alarm.py",
+      "sha256": "deee38586ed5d808e662c476f976e27ba4807b281f8133a38581a0741b4601a6"
+    },
+    {
+      "bytes": 31526,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/train_jtext_source_transformer.py",
+      "sha256": "da67400996371a95fbb05c207fcbbc0e84993bd0e2c6a2c6098a4033d35c974e"
+    },
+    {
+      "bytes": 53767,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/two_timescale_online_adapter.py",
+      "sha256": "fadd2050a7253487ef289cd88de8b1769fc4aea3df3d03186cc2e36b0d3d80fc"
+    },
+    {
+      "bytes": 62577,
+      "path": "experiments/transfer_methods_2026/v3c_classfirst_compat/unified_online_value.py",
+      "sha256": "6c34e285337cb3c26e03a047e7ed2ce6466bf91845bcd9fba364f51445d757f8"
+    },
+    {
+      "bytes": 365,
+      "path": "experiments/transfer_methods_2026/v3c_compat/__init__.py",
+      "sha256": "83a32807665f78c48bb58a16548ab30d9c23d2faa11d0ce3aee2eb51b19cab47"
+    },
+    {
+      "bytes": 6068,
+      "path": "experiments/transfer_methods_2026/v3c_compat/advanced_time_labels.py",
+      "sha256": "4a94190f84fe542ce44c266e4cb9209b879b72a1fc25f3b696db3e4bbc000c32"
+    },
+    {
+      "bytes": 30116,
+      "path": "experiments/transfer_methods_2026/v3c_compat/jtext_online_adapter.py",
+      "sha256": "795ca27186ab78277a88d3c52cad9e4b2d67d2c5f1875e9fc8a2ca2a9e7087cb"
+    },
+    {
+      "bytes": 19394,
+      "path": "experiments/transfer_methods_2026/v3c_compat/jtext_online_io.py",
+      "sha256": "f4f2a68208cca05d5b7976d6c32ee7336b1e11e57e30256fc0b32c4091f7bf91"
+    },
+    {
+      "bytes": 71698,
+      "path": "experiments/transfer_methods_2026/v3c_compat/run_jtext_online_active.py",
+      "sha256": "bd12f63f43f9f6c74ae2181b565d7a6f8a59ea0f63e3c2740d80257f54e4e72b"
+    },
+    {
+      "bytes": 6068,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/advanced_time_labels.py",
+      "sha256": "4a94190f84fe542ce44c266e4cb9209b879b72a1fc25f3b696db3e4bbc000c32"
+    },
+    {
+      "bytes": 31139,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/build_east_expert_mixture_report.py",
+      "sha256": "6eb4a8db5090108446b26ce9d1b71ff5a4a933f989993575d268a43b0ec49ec4"
+    },
+    {
+      "bytes": 20212,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/common.py",
+      "sha256": "880f22baae40efaaa90c96165dd9eb84ef9c4bd77501f66af1e3b5904bbd39ac"
+    },
+    {
+      "bytes": 8941,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/dual_threshold_alarm.py",
+      "sha256": "2df6674425c1db2b00e4a953eff21a3a0c73d263056a4031db0500375093fc59"
+    },
+    {
+      "bytes": 5375,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/dynamic_hazard_adapter.py",
+      "sha256": "b5948067002ff140dd428f0541eeeffdc71b76a49d663742119a4b97cdd755a8"
+    },
+    {
+      "bytes": 20546,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/east_online_expert_mixture.py",
+      "sha256": "54ed8c407505217d32ab10b5894258058b1930ca78846c23f01f6784334ae9e5"
+    },
+    {
+      "bytes": 6854,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/east_private23_sidecar.py",
+      "sha256": "6aada0d9f2334c17d88688acdb8b29378a8db465b1520a6401d3d9c62941d593"
+    },
+    {
+      "bytes": 25739,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/east_private_continual.py",
+      "sha256": "b7c40309f70ef2337756bc4f082110e7c195e58fb21ea5f590a7968b03e17f59"
+    },
+    {
+      "bytes": 7788,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/evaluate_dynamic_positive_gate.py",
+      "sha256": "a6653916c5d608a5bb6a2ad036d2ffbdc0a4d4852d6cdf79256c92e192dd82d7"
+    },
+    {
+      "bytes": 2461,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/evaluate_jtext_expert_mixture.py",
+      "sha256": "18158b4739862452cc0fb1dd394d574b272f18b99e40ec5492f6fb57b33f04f1"
+    },
+    {
+      "bytes": 20098,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/grid_search.py",
+      "sha256": "9a3d6d82d6f54add84820efed05cc56293b53c36680594559f1dfdcb82873a46"
+    },
+    {
+      "bytes": 30116,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/jtext_online_adapter.py",
+      "sha256": "795ca27186ab78277a88d3c52cad9e4b2d67d2c5f1875e9fc8a2ca2a9e7087cb"
+    },
+    {
+      "bytes": 19387,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/jtext_online_io.py",
+      "sha256": "d1ce9519a95fdfd9c867d14c94012071eabf31567a03d8258e370b5caf501f2d"
+    },
+    {
+      "bytes": 29400,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/online_active_audit.py",
+      "sha256": "593fddb8280d25090994143e04f9182b5a34ba3192bd2b951ea35f9a670a2347"
+    },
+    {
+      "bytes": 10288,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/online_auxiliary.py",
+      "sha256": "13ab893460cb78257b6ed08b50920b0232d757cdde69f7e4cac1065a00494f27"
+    },
+    {
+      "bytes": 53853,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/online_episode_value_v3.py",
+      "sha256": "116eb43d9153833f677ff8c04da80c399b32b77125e4cdebc250c436294376fe"
+    },
+    {
+      "bytes": 9418,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/online_evidence.py",
+      "sha256": "58d9c0e850c84845dec70b7f65805d8b86fa2b198ba4baefb51e25fe5b7c71f1"
+    },
+    {
+      "bytes": 9903,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/online_protected_residual.py",
+      "sha256": "09565ef336fb3b9bf3479111957af08503e89801e287b32073a0a13edfef8bc9"
+    },
+    {
+      "bytes": 34920,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/online_timescale_ablation.py",
+      "sha256": "9b2389be0bcb94fe742f051f603a51c795250fa8e00095ac6aca3a04d749f0f1"
+    },
+    {
+      "bytes": 20819,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/rebuilt_harness.py",
+      "sha256": "691e2e5bce053fb0a9ce600a4bea00cb07a46417fc8af2b27db0b5e5c42e2bc8"
+    },
+    {
+      "bytes": 15770,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/reverse_online_value.py",
+      "sha256": "9e1e0f2bcac6218ca88dc69ecd9ce191febfda056c3404cbdd8f4c41d2944e61"
+    },
+    {
+      "bytes": 21927,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_dynamic_hazard_adapter.py",
+      "sha256": "57217687e248acda40c660074165645bb1989bef400d56eec97e0223f31760b8"
+    },
+    {
+      "bytes": 36111,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_east_online_expert_mixture.py",
+      "sha256": "cf5127dbd0de77860379d06a720037d2e73343c92d688694a964431add065c2a"
+    },
+    {
+      "bytes": 23775,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_east_private23_online.py",
+      "sha256": "54d048fe0f2bda4013a0bc26aa8dfc99599f65dd7183357e1225af6475eaac3c"
+    },
+    {
+      "bytes": 68193,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_jtext_online_active.py",
+      "sha256": "0ceadd817c5b822c8aebad066daacad4784f225562508c34da6876e2398ff0b4"
+    },
+    {
+      "bytes": 13311,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_jtext_online_expert_mixture.py",
+      "sha256": "f83bd45ff1b11e4c5e8a6bc11f09ec64eaecabb1f0859a419d9f16b2de37add7"
+    },
+    {
+      "bytes": 20615,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_online_active_a1.py",
+      "sha256": "0c0009b2e2048b311a96bdedee4cb160c184ba01f56f01ab1cbb2e315578eff1"
+    },
+    {
+      "bytes": 14356,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_online_active_a3.py",
+      "sha256": "6f293b32bcfa98dcda259496d40650c306353c5dcc941f8918d2e428f08bf5c0"
+    },
+    {
+      "bytes": 15547,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_online_protected_residual.py",
+      "sha256": "29c8501c6af98779e979ba35de750bc5979be2c81296911cd3531b3c46b0bdf3"
+    },
+    {
+      "bytes": 63966,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_selected_full_mainline.py",
+      "sha256": "b942071090ded6809289a7615c4c48caa8bb669eabb571e13edb5330f087ed4a"
+    },
+    {
+      "bytes": 32684,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_two_timescale_online.py",
+      "sha256": "05cde71109208542f629c8b1c8c1b8cb04ae2cff40b48fd2dfd4e7c6688b8739"
+    },
+    {
+      "bytes": 214063,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/run_unified_online_active.py",
+      "sha256": "b4ffa928ad25545e953a5371e55ec3b4be1f0dfe3673f7eea19289ef76458788"
+    },
+    {
+      "bytes": 47126,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/selected_mainline_contract.py",
+      "sha256": "f4a6ba5e4ab9060eed5e367acf011c80e89aefacebb050115d2784ef57e4f1dc"
+    },
+    {
+      "bytes": 10736,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/shot_alarm.py",
+      "sha256": "128a1cea3aa2d8d07e81f07f13cd7c346a46269f5db7e8e8c98c88518b54d163"
+    },
+    {
+      "bytes": 31526,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/train_jtext_source_transformer.py",
+      "sha256": "da67400996371a95fbb05c207fcbbc0e84993bd0e2c6a2c6098a4033d35c974e"
+    },
+    {
+      "bytes": 54442,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/two_timescale_online_adapter.py",
+      "sha256": "ac6c68422a33edbe3908945c3b72560bf6447fe14abc6a525df774520ccf8324"
+    },
+    {
+      "bytes": 62577,
+      "path": "experiments/transfer_methods_2026/v3c_success_compat/unified_online_value.py",
+      "sha256": "6c34e285337cb3c26e03a047e7ed2ce6466bf91845bcd9fba364f51445d757f8"
+    },
+    {
+      "bytes": 14323,
+      "path": "experiments/transfer_methods_2026/validate_fpr_episode_v3.py",
+      "sha256": "bf5b13193170cdddee92eb8a57ef7a234c4876f6178fa3ea74f414132327193f"
     },
     {
       "bytes": 1657,
@@ -390,9 +890,3384 @@
       "sha256": "f000f757c6072e8d8a9e6ef0b15b8ccd79fc40f45702dacf7efff6f10893b55e"
     },
     {
+      "bytes": 1929,
+      "path": "research/east360-online-adaptation/adjacent_patch_compare_20261106.py",
+      "sha256": "14acc2974c715eaa98483d268e2b49b2a9c4cb07ad645f80a198c484df9dae04"
+    },
+    {
+      "bytes": 8975,
+      "path": "research/east360-online-adaptation/adjacent_patch_feedback_20261106.py",
+      "sha256": "e7cbf0171753487a26e3a6c70c9d8246c8a1f527824cd89c0540b7a8d114c92b"
+    },
+    {
+      "bytes": 14847,
+      "path": "research/east360-online-adaptation/adjacent_patch_operator_20261106.py",
+      "sha256": "6ce206f849c619f5d42c6eaa75ea7f94f2d013c16d10f2dc4638e81676a80420"
+    },
+    {
+      "bytes": 11678,
+      "path": "research/east360-online-adaptation/alarm_order_conditional_20261106.py",
+      "sha256": "b6a172659febbf38730015afdbaefa0c32e91b2d25b1744e2bb37213e6e5a7d4"
+    },
+    {
+      "bytes": 14318,
+      "path": "research/east360-online-adaptation/alarm_order_match_20261106.py",
+      "sha256": "bdce75cc165a14af024678eb529e5460f3853e2f1ea1286df79173a2c1d5aacb"
+    },
+    {
+      "bytes": 6686,
+      "path": "research/east360-online-adaptation/alarm_order_views_20261106.py",
+      "sha256": "11d51d2a4307d2551d9348140cea55479fe29fc74ae63873a974d86373a8849e"
+    },
+    {
+      "bytes": 15072,
+      "path": "research/east360-online-adaptation/analyze_alarm_order_attribution_20261106.py",
+      "sha256": "5f94a436b7499603391c8ac4fe70a0d9520034a5f7e642c7beba2a5686085d4d"
+    },
+    {
+      "bytes": 24971,
+      "path": "research/east360-online-adaptation/audit_anchored_feedback_20261030.py",
+      "sha256": "95c79e13e8ef56bfdb41f23fcae5269a48eb71d6f54f8aec9508ab8aae026753"
+    },
+    {
+      "bytes": 20185,
+      "path": "research/east360-online-adaptation/confirmation_raw_replay_20261105.py",
+      "sha256": "7c5f9e7cfbcb39fdd526a343e23828002dcde6e0db416bb37754633e79e5071a"
+    },
+    {
+      "bytes": 9833,
+      "path": "research/east360-online-adaptation/deep_miss_history_features_20261106.py",
+      "sha256": "1f2db5e1d7b03e1af526adc7fe4d6af0fa1ae293268188904b8a183488eb9717"
+    },
+    {
+      "bytes": 11391,
+      "path": "research/east360-online-adaptation/deep_miss_risk_probe_20261106.py",
+      "sha256": "9826e7035e3b039d7a5ab1a64f9e8da0fceff45c448348bdcd4d3dbcbcd4e4be"
+    },
+    {
+      "bytes": 81,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/__init__.py",
+      "sha256": "ed1f71d8fdb30be4d582b37922c5f1c77f514c803ffa5778068d54814d34ddce"
+    },
+    {
+      "bytes": 75,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/adaptivity_capacity_20261102/__init__.py",
+      "sha256": "108395c035e805e23f0c607cd733d02524af64dcecefb625f22c885be30e5877"
+    },
+    {
+      "bytes": 3641,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/adaptivity_capacity_20261102/model.py",
+      "sha256": "bf7d6fdcbec9186379efa83d4ba52070ff8bac07e052e83eea9d00ccc9db416f"
+    },
+    {
+      "bytes": 5980,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/aligned_state_20261024/model.py",
+      "sha256": "cf82331aa033cbc777b0ab4e5e968e587056d4bdcc15e312b222bfe11012c65e"
+    },
+    {
+      "bytes": 3471,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/anchored_feedback_20261030/learning.py",
+      "sha256": "850da6ada3371304129840186776971feb9db1f8c58c3ff92b90903450fe548e"
+    },
+    {
+      "bytes": 13900,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/anchored_feedback_20261030/run.py",
+      "sha256": "e2c0e8cbd8ed096610c1dd2e39b41ee8d27ab50aa9dfc6fe2a383c953acfe618"
+    },
+    {
+      "bytes": 9963,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/anchored_stream_20261031/stream.py",
+      "sha256": "5354c455802ffb99d9f54403cab275d7a7073121755ab3b1b400f1358b678c52"
+    },
+    {
+      "bytes": 7061,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrival_increment_20261030/learning.py",
+      "sha256": "3b9d2cdeec777d77de18e156d8446265b507ed5d27a1077d45cf5f85bc8956ef"
+    },
+    {
+      "bytes": 16304,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrival_increment_20261030/run.py",
+      "sha256": "3a3f476caa957f753e823bc2d6cb88e77fa8127c554f42e24abf37038f3d04cc"
+    },
+    {
+      "bytes": 10441,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrival_reference_20261030/learning.py",
+      "sha256": "467aa31b3a53e30aaa8ca6258d2e36c4f49336d2f5a25296408e3ce696126f00"
+    },
+    {
+      "bytes": 17239,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrival_reference_20261030/run.py",
+      "sha256": "9767b26d14b40cdb8d0298e2deb38d438b9fce12778669d0327786ff720106d0"
+    },
+    {
+      "bytes": 8855,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrival_stream_20261030/learning.py",
+      "sha256": "efe002a70306502ce7c1ad1b01490cbb54a3ceaea9567dc68d13a3cbbe29f7c1"
+    },
+    {
+      "bytes": 14808,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrival_stream_20261030/run.py",
+      "sha256": "7bcb3dd1864f440bb6effd34fda143cd00401dae944b42fba08aa31325b94a68"
+    },
+    {
+      "bytes": 1683,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrived_evidence_20261024/model.py",
+      "sha256": "f251b4d62024e1030e169db93f17c537e143a8c6e453ce24821dfa686788dc83"
+    },
+    {
+      "bytes": 12197,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/arrived_evidence_20261024/run.py",
+      "sha256": "ae1c0ba984bde58f1a4984d3443e8996ccde3dd559154ed1af6437106a9fe3b3"
+    },
+    {
+      "bytes": 4687,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/attention_basis_20261029/learning.py",
+      "sha256": "0260d9570299386564337ca1bec4251b8fe5a2db0e45b1cb37dae2a9a0311ce1"
+    },
+    {
+      "bytes": 3971,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/attention_lowrank_20261029/model.py",
+      "sha256": "5ce034e7bd55d49ca123be1028175a6c4610b949b7b576a8b9cd95de6c6d9288"
+    },
+    {
+      "bytes": 13661,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/causal_input.py",
+      "sha256": "e7291090c5da98a4a4a890dca87eba4fc768b10dbb0a9e0228bc2a1a217fd111"
+    },
+    {
+      "bytes": 79,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/causal_span_20261101/__init__.py",
+      "sha256": "08d31b70cae59837c50820ce36b9aee8aa303302eef7743b3e1451a6098a4d82"
+    },
+    {
+      "bytes": 1135,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/causal_span_20261101/core.py",
+      "sha256": "fd48b2dfd1394d0a08135600b08b1d9f6d4bffa6ec54844a28a5e36270fd6980"
+    },
+    {
+      "bytes": 73,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/centered_gate_stream_20261101/__init__.py",
+      "sha256": "af92a2f118ece9c67b38d869d8a6fe342714207273e4dc07a0e839def740115b"
+    },
+    {
+      "bytes": 3495,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/centered_gate_stream_20261101/model.py",
+      "sha256": "ea2b67f12eb4a6a6acbef7cc2646f7ff5a021207f2bd6de61e840fea1cbc76fc"
+    },
+    {
+      "bytes": 80,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/channel_feedback_20261102/__init__.py",
+      "sha256": "523c861f9320e2e677386278ffb7407fd10ff0e2fcb3f83386870fdbe7680c7b"
+    },
+    {
+      "bytes": 1144,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/channel_feedback_20261102/loss.py",
+      "sha256": "48994b77a035d21e4e436329da87da70c76dffab8c913fdc9ccb2dd734ce0390"
+    },
+    {
+      "bytes": 898,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/channel_loss.py",
+      "sha256": "788c1c955f51dab7aae2e9307e685a9c5e938a589b6ed845529ca8aa9f5c5ce2"
+    },
+    {
+      "bytes": 8824,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/clock_channel_loss_20261024/learning.py",
+      "sha256": "821bb4ed1fe60d1b8ee489af3b6c6c592226778cdad97b580eebdaa1e8c1f6d2"
+    },
+    {
+      "bytes": 53,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/cold20_compare_20261104/__init__.py",
+      "sha256": "0aa75b7a995eabfb76de916eefdb55ca7a66ab097de45b5696337d11418afd75"
+    },
+    {
+      "bytes": 3871,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/cold20_compare_20261104/adapters.py",
+      "sha256": "f9b4247aed37f598f795b2a39cb4dd4dd0982302d1ebf49a543fa8a5ca6eb1d3"
+    },
+    {
+      "bytes": 3269,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/cold20_compare_20261104/data.py",
+      "sha256": "2fbe604830d9c65b75f45c15224bc1627d0f216d00ee95f660939b5044d9727b"
+    },
+    {
+      "bytes": 15442,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/cold20_compare_20261104/run.py",
+      "sha256": "7eacaaf64834948b9efe0c5e3ffd95d2c346f02128c07d6daa2df8c445ced6e0"
+    },
+    {
+      "bytes": 4146,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/cold20_compare_20261104/training.py",
+      "sha256": "ba6f3bf13a8f2c395e48ad8d7f288f5d5e85af7bf0290100b9489710b65f1494"
+    },
+    {
+      "bytes": 19196,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning.py",
+      "sha256": "da3b089a3cad0a6c37221ae658161d537df2401259b634cd7fc43023afe29fbc"
+    },
+    {
+      "bytes": 15892,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_arrival_paths_20261111.py",
+      "sha256": "2b5eafa3bd4113819061ce0b44ab521300196b313b409210e9d8b8ccfc698c0c"
+    },
+    {
+      "bytes": 29030,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_async_observation_20261114.py",
+      "sha256": "33f13f2590d6aba1d618498cb9ff41634978d880cd37d262305629018ee70c35"
+    },
+    {
+      "bytes": 5937,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_attention_action_audit_20261114.py",
+      "sha256": "a1fcc58621ceb6f86451468cf20e7c86b401e1544e90291d7d80e1060b90670b"
+    },
+    {
+      "bytes": 21744,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_attention_reweight_20261114.py",
+      "sha256": "1c9bc8de40f46d3764e7a54da6b469f232b9c13fd764254b6201881ef49b40d0"
+    },
+    {
+      "bytes": 9950,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_axis_forecast_20261114.py",
+      "sha256": "6c3ca413b439ff351dfedb73eb64ba92863dedc73d5e1fb303c0c376c5d0f14c"
+    },
+    {
+      "bytes": 21636,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_axis_orientation_20261114.py",
+      "sha256": "1944d1363aec328ab9a252763d92fffbb5bdee8b2be9e2e0d9b79b664e42c509"
+    },
+    {
+      "bytes": 4400,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_background_alarm_audit_20261113.py",
+      "sha256": "7cf128af82964c9ef8c1ca662b65af54860983b84c219411e77d732551a7fdec"
+    },
+    {
+      "bytes": 8630,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_background_input_audit_20261113.py",
+      "sha256": "27cfe21ee6acce650d1d787d9b24d3c897f56b15fb1d3e3d3bf0008667246394"
+    },
+    {
+      "bytes": 10178,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_background_matched_parent_20261113.py",
+      "sha256": "461d3f13b16526265a26daa0b1dd686fce8a23e5925033497de6cd6c9b2a8927"
+    },
+    {
+      "bytes": 3737,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_background_paired_balance_20261113.py",
+      "sha256": "b0fbbf51906550f3a2b0ee41db82e5ef2cc21df8d0135ee9852e9354c43ddddf"
+    },
+    {
+      "bytes": 6596,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_band_reach_20261110.py",
+      "sha256": "b342c23c43c02cc43a38415b154c0f0456743924d2bf7c310658db03617e87ab"
+    },
+    {
+      "bytes": 21343,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_bias_dynamics_20261112.py",
+      "sha256": "26913bedaf781c33a0ec626fe90d2a950fc0a4736113c6fb969a88fb0b32b65a"
+    },
+    {
+      "bytes": 7618,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_calibration_20261108.py",
+      "sha256": "89319c1eef1ec0ce024148f1d01e23416e7e8959699ebc5478e690b3acf78b88"
+    },
+    {
+      "bytes": 10450,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_causal_reference_20261114.py",
+      "sha256": "86db3fe950cd7ad0df3428bc5f8fc9042c21fcba5e7af89db7c68afe46abed91"
+    },
+    {
+      "bytes": 18788,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_centered_feedback_20261112.py",
+      "sha256": "470687e6908928b5c4c3fae0f1c68e722d32c1b9c089137a808d0351768b6490"
+    },
+    {
+      "bytes": 15428,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_coincident_innovation_20261111.py",
+      "sha256": "5b8a6ad4db116fa61a9ee4736e8b0e3ad1b920f65cbf88ccc184b5cae26f0b65"
+    },
+    {
+      "bytes": 8039,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_coincident_support_audit_20261111.py",
+      "sha256": "3cdf38368eeb6467cd8b7580a8ed974ac0ec761c563535cf1b8f5e50e614ed2b"
+    },
+    {
+      "bytes": 22115,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_cold_embedding_prior_20261114.py",
+      "sha256": "7e5371bdb791e11e473bdabc74a47b203b70dc38a55896bfa6a4740b7ad09fc0"
+    },
+    {
+      "bytes": 25516,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_competing_forecasts_20261114.py",
+      "sha256": "fc38d6b5540182176b827a18a661caa09f3e7c8b26c3eeb205cf4e4a98d51f48"
+    },
+    {
+      "bytes": 13907,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_complementary_feedback_20261111.py",
+      "sha256": "dbee271f6b7dad5ec37d1ccc39a21896894fd009d8951fecd5fa5d605744d91b"
+    },
+    {
+      "bytes": 4518,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_coupling_20261111.py",
+      "sha256": "7d32377bbbcff3c2307902f09f212c0d49e68e37fe63e95b634cc0959d52f244"
+    },
+    {
+      "bytes": 13200,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_coupling_probe_20261111.py",
+      "sha256": "88cc4bce25110310cf81fd82b1b6491671eb3fe4ee88364633e63034119e4f67"
+    },
+    {
+      "bytes": 26411,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_cross_diagnostic_20261113.py",
+      "sha256": "7fa3de7590264a9d0a5120abc0fb4e0541a51792eca105e328afd627eae1fc0b"
+    },
+    {
+      "bytes": 13015,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_cross_response_20261111.py",
+      "sha256": "053dbae98ff53631faefb1848641392b58ff2c8e72a359599cae8599d241aa17"
+    },
+    {
+      "bytes": 14588,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_diagnostic_feedback_20261114.py",
+      "sha256": "266fbdae2c0be2a82f033d8323479cd609bab9f85d16fc97d5f64863dcda8cf9"
+    },
+    {
+      "bytes": 12905,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_direction_east_20261111.py",
+      "sha256": "13529c1ed86592b752a1038aabc8dafe3e4324f92fc606f6e63921b6ff621533"
+    },
+    {
+      "bytes": 3455,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_direction_evidence_20261111.py",
+      "sha256": "c9ce96f4d433735aae3753f51cbae1a7215640bdc1209dfd451351cb19eee16e"
+    },
+    {
+      "bytes": 5967,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_direction_fit_20261111.py",
+      "sha256": "ce99ff6c704d581b4e6e8c7210d25239c155abdf6fd88b31a8996f0e972637ef"
+    },
+    {
+      "bytes": 16662,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_discriminative_20261110.py",
+      "sha256": "666d96b16414474aeff3246c12ff2c8b27bf8b6836720c3b14b6c63d04341d24"
+    },
+    {
+      "bytes": 14232,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_donor_control_20261111.py",
+      "sha256": "c22f65a33c0b64865da8ef3869540845e70d7e0b7b364fa71a660c8f0d215515"
+    },
+    {
+      "bytes": 9073,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_dual_dynamics_20261110.py",
+      "sha256": "e2629d85ac2dc9de5759bb625487ff1824c74a4694bb9d76c9488c5367c7f74d"
+    },
+    {
+      "bytes": 6987,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_east_observability_20261111.py",
+      "sha256": "4ba1528ee426c504620ab08fdc3998fbb62fa2d5146025f0a954cb26c8c6ef0d"
+    },
+    {
+      "bytes": 6462,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_embedding_contribution_20261114.py",
+      "sha256": "4923c0250a3ebec4cac201aa0d3cbcec28ff033db6f42e63950ff851ef27a968"
+    },
+    {
+      "bytes": 21537,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_embedding_fast_20261114.py",
+      "sha256": "59cd4ec012a032f5db51ced97d5840448eb0f9d5a4b28a79ae4d2ec20ad086f6"
+    },
+    {
+      "bytes": 11450,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_embedding_time_scope_20261114.py",
+      "sha256": "c65854e775a4046347ca5b02fe7f3d5df22d15a4fd81db2a876f99f78b01424c"
+    },
+    {
+      "bytes": 19153,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_eos_replay_20261111.py",
+      "sha256": "4c442ad8fce699a38309bf6f02ee8c74d15f8b5d2aa4c40151af648b8631f404"
+    },
+    {
+      "bytes": 7068,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_event_pairs_20261110.py",
+      "sha256": "51633db7491c04edaf67d60b6202b96f85ad5730ce6e9c968e720cd645f396b6"
+    },
+    {
+      "bytes": 19209,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_event_roughness_20261110.py",
+      "sha256": "86ccc7923d4c46cec51a49ebce6fa868a77de4e07c4e190f658bca55118800bc"
+    },
+    {
+      "bytes": 16671,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_excursion_order_20261111.py",
+      "sha256": "b53c155c094654004f763d59e72bf3777bf260fa196bf088d00d4e9c0872e922"
+    },
+    {
+      "bytes": 2721,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_extension_action_floor_20261113.py",
+      "sha256": "c672c518b5c2dbb650161182acc052d3565a288443ac5c051fc55fe3e2774ac1"
+    },
+    {
+      "bytes": 10674,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_extension_balance_20261113.py",
+      "sha256": "ad2d78c3b98ef23ef5048c52f1a178bfce4d2f6e110c0283cb48661df19f2c61"
+    },
+    {
+      "bytes": 5854,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_extension_order_budget_20261113.py",
+      "sha256": "3def92dc79c87ffbe00740dfd9820531b8b5e4adaf14ca77bd83c1c68f32175a"
+    },
+    {
+      "bytes": 17240,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_extra_predictive_20261114.py",
+      "sha256": "c570be6f146f59137836e6f0161c32210664f4943e6a759cf9ff19715ee48949"
+    },
+    {
+      "bytes": 8136,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_failure_modes_20261111.py",
+      "sha256": "dcef6d06f1468015bfed096f37a62b3e4156e5f9397b75b0bb7d0c1b557b5927"
+    },
+    {
+      "bytes": 22562,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_feedback_dictionary_20261114.py",
+      "sha256": "4b3dda530c8fbee694527f06299918976b51b93910f873e3025f6291d0893699"
+    },
+    {
+      "bytes": 19729,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_feedback_precision_20261113.py",
+      "sha256": "72a045685e595f6c88d5a8668c45abf1cd9a394033cde8c509d0c8f4dffbd529"
+    },
+    {
+      "bytes": 15403,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_feedback_span_20261112.py",
+      "sha256": "1049fe4277e2873c08b9ef98f16cad54bad9472bd6a8b2400705183c109a71aa"
+    },
+    {
+      "bytes": 3381,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_field_context_audit_20261113.py",
+      "sha256": "c6260c6c7e2a3440b8c9ce51f242845a8a1ef12eb56da7b00016789e2bc2b988"
+    },
+    {
+      "bytes": 10300,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_field_scale_20261113.py",
+      "sha256": "dc880daae4f0609a5a9fab004fdee5daa3ba93b2201fc5c1f84ce21c71095283"
+    },
+    {
+      "bytes": 5013,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_field_score_audit_20261113.py",
+      "sha256": "e8139a70d02fef5b395c9e09ba246f1e421925373e6603bdf05555719c8f2286"
+    },
+    {
+      "bytes": 20699,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_field_teaching_20261113.py",
+      "sha256": "49fdf813de7e275b54758b7fc9d363c670585e2d4aab6997da67e685d3089db0"
+    },
+    {
+      "bytes": 9619,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_first_alarm_witness_20261113.py",
+      "sha256": "45c3973c9943c77729f98200587eefcf377313e1421220570a16c34fbc35ae01"
+    },
+    {
+      "bytes": 16814,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_first_feedback_20261112.py",
+      "sha256": "97c68a130a984c778cde00c44f0a2b64fe548545702dd671bccc60357692c662"
+    },
+    {
+      "bytes": 13627,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_forecast_evidence_20261110.py",
+      "sha256": "ce957f0e78563f388b301105d990195e41de1d2acf717d9d6ec4ee89621047a3"
+    },
+    {
+      "bytes": 15314,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_fourier_confirmation_20261114.py",
+      "sha256": "1df62e54c0a4b23c6190dfa5addfa5b74db2ea1dbf3ca10ef88260480be9f66c"
+    },
+    {
+      "bytes": 14241,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_frequency_feedback_20261112.py",
+      "sha256": "af9eb7dcfcd902550d71eb3d51ec78147db92d46f92ffc66180ee7b31f38291b"
+    },
+    {
+      "bytes": 12390,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_frozen_extension_20261113.py",
+      "sha256": "06b0430824d7a1c2a8c21867bc7feb37a823bc76e708dae66dc8e659058d0066"
+    },
+    {
+      "bytes": 16857,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_gap_return_20261112.py",
+      "sha256": "d66e89e38adebfb97e25bd8185f96eab44835e4bbe4e01bf68cafd18193229e1"
+    },
+    {
+      "bytes": 23126,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_group_carry_20261112.py",
+      "sha256": "a3b8f90fa47eb718d9fd4854c80634efb49385b43e411e7b0e164e64a9e4a3a2"
+    },
+    {
+      "bytes": 38595,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_group_token_20261112.py",
+      "sha256": "2d385c85ce5dcc4eb274dc03a9dd5f8d87f30c1bf6e6508f68c606a564b6165f"
+    },
+    {
+      "bytes": 20161,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_growth_signature_20261112.py",
+      "sha256": "5d21e8f730b07a7b86b7c3680b7fc99a8c7b3586de023abd59ef97333502b9e4"
+    },
+    {
+      "bytes": 21625,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_held_diagnostic_20261112.py",
+      "sha256": "f886aff27a442e3c9dc02fe02d335e59afd3ef60b4f5eb6d2e9908979da7a88e"
+    },
+    {
+      "bytes": 16997,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_hidden_background_20261113.py",
+      "sha256": "172c625b70eaeab0b77b4aff0d7f0a34bdc87ad68c3062387c583a09a5cd5502"
+    },
+    {
+      "bytes": 22484,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_history_span_20261114.py",
+      "sha256": "07c77efc8b077ed31629bc5f9e79118c024b14a3abc7633f2668bca7bf7f3042"
+    },
+    {
+      "bytes": 8117,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_history_span_attribution_20261114.py",
+      "sha256": "08d53055e804813a56d08ccea73cbb72d110f90413207d4c2f3acd7e1523d374"
+    },
+    {
+      "bytes": 19725,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_innovation_east_20261111.py",
+      "sha256": "f705d81845c1227f59cc03794df61f635a489b0ce432d3dd8659e8690831efcb"
+    },
+    {
+      "bytes": 5014,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_innovation_fast_20261110.py",
+      "sha256": "90cfbbf07045c8013e982f1c1dade906c690c409c466ce744d9187523aac6132"
+    },
+    {
+      "bytes": 4085,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_innovation_metric_20261111.py",
+      "sha256": "c078c2be7fc16017cc5c51f1222d6d19c345fd193c471d17aaf8264f56ead5cf"
+    },
+    {
+      "bytes": 10550,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_innovation_metric_20261112.py",
+      "sha256": "e0ff581d5542fc4c4bd790f2394cd72ced1392f9b6c9c0c2f679003fdc4b142f"
+    },
+    {
+      "bytes": 15333,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_intra_20261110.py",
+      "sha256": "abdffc20831c2458bf5d2cf062325b59203d9af2de59db8f142cce58c284b274"
+    },
+    {
+      "bytes": 5641,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_inverse_attribution_20261114.py",
+      "sha256": "26b612cb3aeea629d90b2765b2a8d4ae5718725087f2c9e6966cb6a7afc7a6ea"
+    },
+    {
+      "bytes": 3953,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_inverse_core_20261114.py",
+      "sha256": "45799ffc216114a942a714ae1a4f715940ed6cc0ae5d4dd910083bcd756bde36"
+    },
+    {
+      "bytes": 14613,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_joint_path_20261114.py",
+      "sha256": "63bf29276fb9a4246d58612c4cfbdb18c07dfbc6825549dc5187142295ad1804"
+    },
+    {
+      "bytes": 13006,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_clock_20261111.py",
+      "sha256": "9f66be5a4a00f059548960940f52f6457132d4a447b0992788a04da95a6892fa"
+    },
+    {
+      "bytes": 5611,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_data_20261110.py",
+      "sha256": "e2a58803191c9d87f818c529134104366577b6ac7b7a81ac252b61fa7d3986bd"
+    },
+    {
+      "bytes": 13084,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_east_20261110.py",
+      "sha256": "64e3cc4d06481b0f2e7909be588807e5625865f699cf4698f1d98b67c2d57fdb"
+    },
+    {
+      "bytes": 23448,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_guard_20261111.py",
+      "sha256": "6a7583d0a59fedb73f919077d31a061799fb3dc2828aaa4502973b77e1baf56a"
+    },
+    {
+      "bytes": 2902,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_memory_20261111.py",
+      "sha256": "9d10efecab66d7847033aea5c1cab3f1398bc472667e6ab80f47760a90ff5e64"
+    },
+    {
+      "bytes": 18069,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_mixer_20261111.py",
+      "sha256": "71f6a2eb93b4d2faabc9250dc6c3836b94bbabe014f2cc4fbcb77279069ce55e"
+    },
+    {
+      "bytes": 6380,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_prequential_20261111.py",
+      "sha256": "9100adf2fc47185fea2e0b40dbce64b9c3a4a5fd182fd52efd1bdea4db9fbf54"
+    },
+    {
+      "bytes": 7913,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_source_20261110.py",
+      "sha256": "1b5fe7221b486ac921785fb31c2912a86345f49d01e982aba4835e6922bb41da"
+    },
+    {
+      "bytes": 2861,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_state_20261110.py",
+      "sha256": "fc48abd059ff79a0dfb01f4d1ca89638ae2675a250598835b41b7dff7d1a8fec"
+    },
+    {
+      "bytes": 21513,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_lag_teacher_20261111.py",
+      "sha256": "56df250d230a2ab52078a74a4673c019c7816bd8503b61b87340c8977ff6b79b"
+    },
+    {
+      "bytes": 7795,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_latent_dynamics_20261110.py",
+      "sha256": "a070c8c6f403ea11e3f3dda52fd467b0221e91831cec960cec3aaa2c9bfc58fb"
+    },
+    {
+      "bytes": 15949,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_latent_rate_20261110.py",
+      "sha256": "cbf333aaadde634866d3e8f120aaa18f944d76bb02b40b735b3e3cc38c78b5fa"
+    },
+    {
+      "bytes": 20312,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_latent_teacher_20261114.py",
+      "sha256": "1748d7f505a561b1efdc0fb99631225c6d4345ec6ee40d9d68af54df7917648d"
+    },
+    {
+      "bytes": 16676,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_layer_transport_20261112.py",
+      "sha256": "2cebbe972378906b8743ad22426ade22cd2829ff468aba65805ca8fa3d9742ee"
+    },
+    {
+      "bytes": 10124,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_local_cross_response_20261111.py",
+      "sha256": "cc1a26c69aa7638bcdd82d7fff2a1bf4e03f806f716ee92a669033ba81ccf6f1"
+    },
+    {
+      "bytes": 10166,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_local_dynamics_20261114.py",
+      "sha256": "e022fe823a7f0b6a8b820bbc077b4b44af59f714b635115580b0b724b64e7bb7"
+    },
+    {
+      "bytes": 12709,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_local_operator_20261114.py",
+      "sha256": "b72ea98bef5cb9236170c08d177901c8bec46c43152daee0fd0ebd0d0f3200d6"
+    },
+    {
+      "bytes": 22106,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_local_response_20261114.py",
+      "sha256": "42696dcb64336c18411aaacb46d109382f81a2ee1340165abd8cfd21f143e168"
+    },
+    {
+      "bytes": 11783,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_measurement_recovery_20261114.py",
+      "sha256": "2a893164ee82fa79f15b120d16151634f37e2a45c0408fc3c939f0a3576d4caf"
+    },
+    {
+      "bytes": 11971,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_mnm_witness_20261114.py",
+      "sha256": "ec24ac9b21b16e85a1b0a9f647552d2a02a67fb1e074a047799a55f1d6461409"
+    },
+    {
+      "bytes": 16036,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_motion_clock_dose_20261114.py",
+      "sha256": "fae0214c0245c87505bd6cc01fe5a4c1f5793642e462a5c066de1742275f758e"
+    },
+    {
+      "bytes": 33924,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_observation_clock_20261114.py",
+      "sha256": "6858b740090864199760c2d0e920b0368881596730ee5972a2b81399e9e3d05b"
+    },
+    {
+      "bytes": 20128,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_observation_inverse_20261114.py",
+      "sha256": "e9ad6fbf65ece31ccbde98f77568ab7c21419e7513b797df835311191a7a5b0b"
+    },
+    {
+      "bytes": 16566,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_operating_east_20261111.py",
+      "sha256": "f6ccfb596445b268973216eb422bc33c0f22670fa3194846aff346e3dec9f4fe"
+    },
+    {
+      "bytes": 9198,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_operating_mechanism_20261111.py",
+      "sha256": "2ea6214b8ba817acd6409b3077c0a57193fb8712c6dbf0fddabc4773d4af6a91"
+    },
+    {
+      "bytes": 4532,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_operating_memory_20261111.py",
+      "sha256": "8afa4a865c862e466465ce81108b0417106009317b82c2f858ba4b852d388c01"
+    },
+    {
+      "bytes": 22781,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_opposed_feedback_20261114.py",
+      "sha256": "3a7f30bf8b5efb2370036c10f2c315da35cf2438f471c7bf06ae65e20df5e7ea"
+    },
+    {
+      "bytes": 6301,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_opposed_identification_20261114.py",
+      "sha256": "836058bf324cd2819e0f0accd8da10694a8fd648330eafd098ac69bb9023be67"
+    },
+    {
+      "bytes": 18549,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_ordinal_20261111.py",
+      "sha256": "a9e0a3aa8271a14eb4f5e8cf3cf0418677b3ec94f5771e738b901cab6b1e2125"
+    },
+    {
+      "bytes": 11089,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_ordinal_cue_transfer_20261111.py",
+      "sha256": "9fc7494f3310357ad22e587cac7b3a2cbb48d11fbe933b1b810defe154590622"
+    },
+    {
+      "bytes": 5394,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_ordinal_pairs_20261111.py",
+      "sha256": "abe0ca81a69a74be38a931c05255943380c527d46ece25dd6e6c248768c6052a"
+    },
+    {
+      "bytes": 10745,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_pair_reach_20261114.py",
+      "sha256": "54550ee758db51eb54c8d482ef152312c9fbbdbe1152e2b79470aa68a9e0265c"
+    },
+    {
+      "bytes": 5305,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_parent_ranking_20261113.py",
+      "sha256": "5e6cae8b2f4f3ea987e4a6cf1663bea9561e137a370524e7e6ad2006f14271df"
+    },
+    {
+      "bytes": 14285,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_parent_readout_20261113.py",
+      "sha256": "2ba7a2505813bf7ecad25157ab4155b15955bb179e6b2819d0b31fa683cbc62f"
+    },
+    {
+      "bytes": 19208,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_patch_retention_20261114.py",
+      "sha256": "943ec4f1df3cc5eb9ab4a54e5c68f09a62b46531af713e0dc0108ad9562eabde"
+    },
+    {
+      "bytes": 21656,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_peak_feedback_20261114.py",
+      "sha256": "5d60ad9050abf79ca4269239e545a26c60b03906d93b3fb9ceeb056647d7e1b5"
+    },
+    {
+      "bytes": 3022,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_pending_view_20261114.py",
+      "sha256": "85d5f4b30aa99ddac1cadcb08a8a1133b2c1d63b029c0f0eb9677fc53169cc09"
+    },
+    {
+      "bytes": 4583,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_persistence_20261111.py",
+      "sha256": "d2cafcf564cf6808f305bd9bbfb9883fb3f99294c9980f1cc6a5a0ab2b0b85a1"
+    },
+    {
+      "bytes": 9775,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_persistence_dose_20261111.py",
+      "sha256": "0ef833d9177f737eb9d6d6a074e56bf32c38e91c3a2c052acff559ba6ac12f83"
+    },
+    {
+      "bytes": 12402,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_persistence_east_20261111.py",
+      "sha256": "78b7bd66e98231387cf836bd7c6305229bb6171be3bce5e2357eaad8e19cfd2e"
+    },
+    {
+      "bytes": 8795,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_persistence_learning_20261111.py",
+      "sha256": "efd5a1e0b08d38bfc25c75a535aaa3462a097a1ebc80bb7823c605b197a92027"
+    },
+    {
+      "bytes": 21540,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_phase_innovation_20261111.py",
+      "sha256": "01861de9ff4bbde434acc1db77281ccedca9138b9dfae9eec82f428e91c2ef69"
+    },
+    {
+      "bytes": 13082,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_prefix_east_20261111.py",
+      "sha256": "06608c1d06d3b9545e0ec45aee1dccc163d4209400657a24a26fafed689bcc69"
+    },
+    {
+      "bytes": 9444,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_prefix_learning_20261111.py",
+      "sha256": "10b73093b85e8ef544e04fc80c4691a33e615ff974d70e46be6b53c3bc90c7bb"
+    },
+    {
+      "bytes": 14569,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_preq_source_probe_20261111.py",
+      "sha256": "d514d2d453e72cb0dfa56704868017b13870005b86fc738a7a33a859fd882f9d"
+    },
+    {
+      "bytes": 14947,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_probe_components_20261114.py",
+      "sha256": "4cecfbb0c2014fb2d238abe2133adcfe49799f8a54b76de002251c1023ad36fc"
+    },
+    {
+      "bytes": 8587,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_query_coverage_20261114.py",
+      "sha256": "2a35b40faa0103f900e6c8237f1b45ff2786ac420626c655f05b1d83a830bc36"
+    },
+    {
+      "bytes": 20321,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_query_strata_20261113.py",
+      "sha256": "54ce5f484a5de5b42c7e0034e46b4b40a8823c300becbd1a91b6b0f008b66113"
+    },
+    {
+      "bytes": 19806,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_radial_east_20261111.py",
+      "sha256": "d665b8e91acc1d4b183ad86ec75ee85d378c3313c72962a6956a4e28c0f38045"
+    },
+    {
+      "bytes": 3481,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_radial_response_20261111.py",
+      "sha256": "4835fcee7501a5e5e6c1b8bce952beb0d063c99d1ce14e6d6c79378a5847080d"
+    },
+    {
+      "bytes": 15668,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_radiation_plane_20261114.py",
+      "sha256": "8e6cda89d0164b7b233ac27ff24c1abef8f9016613008cb7e19a3df66d96ad06"
+    },
+    {
+      "bytes": 8105,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_radiation_reference_20261110.py",
+      "sha256": "e43871647142c3bd0a0a9387f1cb0209e502c4afbc344b8dcd0d985a9093e1cb"
+    },
+    {
+      "bytes": 14075,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_radiation_shape_20261114.py",
+      "sha256": "c5aaa1bab2278f4f2e9b7502b0ea23b85a43857415f65369c7a4850164b6dea7"
+    },
+    {
+      "bytes": 14646,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_radius_feedback_20261111.py",
+      "sha256": "48bf44bb2ab24fd40ea0a82f70a47744409b694b57939731aefc00c6f950ee17"
+    },
+    {
+      "bytes": 15202,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_readback_shift_20261114.py",
+      "sha256": "9838ec0b302bcb04b3e4a168e60a8ad5c427ee825c08f2a05738f08080b9555c"
+    },
+    {
+      "bytes": 8453,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_receiver_reach_20261111.py",
+      "sha256": "b0852a79c30680a027f681f1fe175808866f528a763f6f6e793302cdedaf25f7"
+    },
+    {
+      "bytes": 12792,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_recent_visibility_20261111.py",
+      "sha256": "501f40030a5732956bd7b265d62a3e7badbdbdfddbc2e44737b86c0ea671c489"
+    },
+    {
+      "bytes": 10826,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_record_dynamics_20261112.py",
+      "sha256": "eb5b8cfd5668c1648feb566806da9336bf676dd24f574f14137964634cf79f68"
+    },
+    {
+      "bytes": 17309,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_record_dynamics_east_20261112.py",
+      "sha256": "38083c36d6bcb07cf69ee79ddd7192b2491d517061289ae3ac431cde6800ec0c"
+    },
+    {
+      "bytes": 14996,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_recovery_clock_20261111.py",
+      "sha256": "41d6c6d8f0f2d6f4e8b2f74097857e3bf914351ba3e56d8db9191180160af1ab"
+    },
+    {
+      "bytes": 5887,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_recurrence_core_20261114.py",
+      "sha256": "1aca2a68fb9b7348972294a94dab0f069847e9fa49846882b5aabe75bd641599"
+    },
+    {
+      "bytes": 23723,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_recurrence_feedback_20261114.py",
+      "sha256": "f4c14d13965118d39b7482aa0a65006a83f7dfa2637f64be940a8d3d6b4d25b2"
+    },
+    {
+      "bytes": 17301,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_response_bridge_20261111.py",
+      "sha256": "32319644a9dce716d4754d6459bc420687918a12c90838e3f5793f944a99b65b"
+    },
+    {
+      "bytes": 5028,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_results.py",
+      "sha256": "c6913c186f2aaedaed6bc3fe6d42928cb85f7db5acb6e473222ab25d42adceeb"
+    },
+    {
+      "bytes": 6610,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_revealed_support_20261114.py",
+      "sha256": "d8710a2303485bd979a653fbb22cf20e297d05ae90b98a1f0442dd6e82d449a3"
+    },
+    {
+      "bytes": 8535,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_roughness_20261110.py",
+      "sha256": "c802cad7ef1e6258789a16b0cfaf4e9e23d8405e3e98323a64baceec59e86c0a"
+    },
+    {
+      "bytes": 18591,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_safe_support_20261111.py",
+      "sha256": "39cb66f0f92b15a0d6e6f35d0ad07f0bdd8db10d2e6ae5f110071284a5a569db"
+    },
+    {
+      "bytes": 6624,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_scale_envelope_20261110.py",
+      "sha256": "861e7f4593e850843aa78b9c581a3b24af9a58d75714b4f5169552ba8f40a32b"
+    },
+    {
+      "bytes": 9393,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_scope_witness_20261111.py",
+      "sha256": "c5f74eb53b1ac855b593ed4a5fd38db283449423a1765a4c5f36f8f09885a279"
+    },
+    {
+      "bytes": 10287,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_seed_replay_20261111.py",
+      "sha256": "95970c3115f6de03ba95c0df686b56e7509d4650f1a1051eeaf540194467e63d"
+    },
+    {
+      "bytes": 17454,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_segment_teacher_20261111.py",
+      "sha256": "947ef24d314e96e6b9319674b6d3f60702f6c204734be64e58cd9add50ecdb74"
+    },
+    {
+      "bytes": 15386,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_shared_gain_20261111.py",
+      "sha256": "c6507bf78a1707ea99dfdb8ff72aeb0f1b39131aef1524479714e696e159ade0"
+    },
+    {
+      "bytes": 31290,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_shared_motion_20261114.py",
+      "sha256": "448ecd2f39da9a9179b8d22c9bec59f3e8d4105dad7e8631dce28b215bf666ac"
+    },
+    {
+      "bytes": 10646,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_shared_variation_20261110.py",
+      "sha256": "ad3a11b384aa5d6a3e282b53d0338d2fa6bdc0d131a3dbb2ddb91c579cb08a73"
+    },
+    {
+      "bytes": 4492,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_signed_calibration_20261111.py",
+      "sha256": "ec732ed50a20c7935e6a39cee4032b6a4a36b3b7c6c24df6780456c7fcbda84a"
+    },
+    {
+      "bytes": 12237,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_signed_diagnostics_20261112.py",
+      "sha256": "940f990ea8b54a48920bcbe9ffe53f0c742aa0be2144d89e6747ef4d394fcc0e"
+    },
+    {
+      "bytes": 9941,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_signed_handoff_20261112.py",
+      "sha256": "8150423eef95b2c6b0b019c941bf9f8eabf030450e12bee0ae7a6f37c1bc6336"
+    },
+    {
+      "bytes": 5291,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_source_dynamics_20261110.py",
+      "sha256": "26444607a4f07fb77ff94718b8c2dac3bb40b268b7460a8841a1506de525acb1"
+    },
+    {
+      "bytes": 4738,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_source_order_probe_20261110.py",
+      "sha256": "7dd98ca28756ffabec6a14efc55eafd14d1ee27b0fa46a24fb01e8135c6df52b"
+    },
+    {
+      "bytes": 5721,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_source_teaching_20261111.py",
+      "sha256": "4d405814240bf1459a45bdaf7000a036213de55392b95c269f5a66a6ca299468"
+    },
+    {
+      "bytes": 17336,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_source_teaching_east_20261111.py",
+      "sha256": "c0337ef9e76ae1d2d9b2ffd939b9cc33625d8adebc4614f071377c7dd65df62b"
+    },
+    {
+      "bytes": 15988,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_spectral_support_20261112.py",
+      "sha256": "80c5733d8620772e5282d3b7d9e53a27e4db627769f8d43c1eb580b1f5797b55"
+    },
+    {
+      "bytes": 14241,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_split_east_20261111.py",
+      "sha256": "b3563df2954c48c93d53fc1f20bb28572ad89f0e0ff42b6e8ca9aa8e8fcc2b7a"
+    },
+    {
+      "bytes": 9959,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_split_learning_20261111.py",
+      "sha256": "b80fb4dce0b87df0cedd67942e2af7cb8611d4c5bee9d239cb70040d66709f09"
+    },
+    {
+      "bytes": 7523,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_split_steps_20261111.py",
+      "sha256": "92acbc479b031888716167a26c3ec0b4dc4eae673c6c72a6587210e7ad813ddc"
+    },
+    {
+      "bytes": 7461,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_stream.py",
+      "sha256": "3e6889641532626b610d4373976b40198ac6f28e33a4967075fff8356b4e2d6f"
+    },
+    {
+      "bytes": 13262,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_suppression_reach_20261112.py",
+      "sha256": "a3262bea66983ae66e632e082e3b076c37dafa5d9fb7ec9977664048b5323375"
+    },
+    {
+      "bytes": 19245,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_surplus_20261111.py",
+      "sha256": "39b8660762b056a5e4fd751b967f6297f7beb8bf2a865e65f707ed23bb1e0ccf"
+    },
+    {
+      "bytes": 6411,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_surplus_feedback_20261111.py",
+      "sha256": "5577f3d409e2df6b0f162baa8a5731e00d84b1ed2f93a8a4327bface27f908c3"
+    },
+    {
+      "bytes": 20083,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_sxr_adaptation_20261114.py",
+      "sha256": "0b60efa2d75e617f53e60467a35b5269b4e36832e00856b4afade1960ad01fba"
+    },
+    {
+      "bytes": 4651,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_sxr_moments_20261114.py",
+      "sha256": "0a2f662555710530346d0b5a314621c7173ae667fa046843bfe2f8fa16b085c9"
+    },
+    {
+      "bytes": 14538,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_sxr_shape_20261114.py",
+      "sha256": "0103f3159aeb2c3c0f9c2e040a4bd150154d5b0d8fcbd08d75454a411ed27827"
+    },
+    {
+      "bytes": 9673,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_synchronized_roughness_20261110.py",
+      "sha256": "af07ae65c01ecd78a4c0b47c05d87720fa8d0f761e6ba0fa5cb025890095a93b"
+    },
+    {
+      "bytes": 17532,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_target_separability_20261114.py",
+      "sha256": "d3f9de2ab3960642f55173390191124847e057642fc6b09147f0ae712b2926fd"
+    },
+    {
+      "bytes": 16600,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_target_teacher_20261112.py",
+      "sha256": "ae4f6d80bed3d9e6d77d1712035bdefd447394009042b2f011838c3911920df2"
+    },
+    {
+      "bytes": 21809,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_temporal_pair_20261114.py",
+      "sha256": "033f29b893c4dc91370078e90750e6f7b35794e33dfa4538194302850003d004"
+    },
+    {
+      "bytes": 20635,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_time_fourier_20261113.py",
+      "sha256": "f5bdd2b443da57184867a7862900078385e3c09c21d3f5fcea2faccd848c7da5"
+    },
+    {
+      "bytes": 16003,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_trajectory_return_20261114.py",
+      "sha256": "4899e2847139d90045dea18f60b27fe4af7b5e5eb365dcb44ef16a767a138510"
+    },
+    {
+      "bytes": 17523,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_transfer_20261108.py",
+      "sha256": "8cdff36bbae2393b6d426f64806a087f11e84949fffdc0d3eeb39289cce832b2"
+    },
+    {
+      "bytes": 5199,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_transition_data_20261110.py",
+      "sha256": "1eaaff901f122703d7ae557d448c6091e98cd7278b2b322ae39992ebc2e60b64"
+    },
+    {
+      "bytes": 12875,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_transition_east_20261110.py",
+      "sha256": "0b184d19bbddb086ef7977193bd60cc27ea27fea368611a2fc6be1e8e91ce728"
+    },
+    {
+      "bytes": 5115,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_transition_net_20261110.py",
+      "sha256": "3a5b908e30dd4792a46bf12e87826dfd8c81dd4db00475211ad28a3a1ec23546"
+    },
+    {
+      "bytes": 9625,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_transition_recent_20261110.py",
+      "sha256": "e74cccc83b6995485d1365bf1211f2a894a6777ca2eb15cafdc658ff8fbfd14a"
+    },
+    {
+      "bytes": 8747,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_transition_source_20261110.py",
+      "sha256": "550b2beabb66f1129ad0ee5e7620f94f1f373ac824b445434c107ff574ab1a4d"
+    },
+    {
+      "bytes": 15893,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_voltage_response_20261112.py",
+      "sha256": "fc92472186201733000f5c466273a20efc6bda97a7783171e4391c2d00426bc7"
+    },
+    {
+      "bytes": 6142,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_weak_shape_data_20261111.py",
+      "sha256": "d84b873db2eaed122196a6e713e3fa274959576b5e73257636af477de43226e8"
+    },
+    {
+      "bytes": 12909,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_weak_shape_source_20261111.py",
+      "sha256": "c322452117299939e4256dbf37351552340e8e5bb26654c7a068c07f5b077413"
+    },
+    {
+      "bytes": 22755,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_weak_signal_probe_20261114.py",
+      "sha256": "2733528d1010a400c2f75e8fe2bd901d93a2ddde34fc6c996e8a75ff7f922509"
+    },
+    {
+      "bytes": 12900,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/commissioning_write_delay_20261112.py",
+      "sha256": "2d5db4837ad677c992b449de8f70c2280b8c1782d5baf3b95b1b07f13c72b460"
+    },
+    {
+      "bytes": 8341,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_channel_policy_20261102/core.py",
+      "sha256": "bbcc46ae6c404149beb6a824ae8f8dcba9ee3f03ae202717113dceb3b7c5f4c5"
+    },
+    {
+      "bytes": 6625,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_channel_policy_20261102/prepare.py",
+      "sha256": "d49945281b18dc22856b34e420a039d0605350ed3c3a75f5272b7a7438f08acf"
+    },
+    {
+      "bytes": 5342,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_forecast_20261023/learning.py",
+      "sha256": "17079bd1c71337881beba6a373f2a5953f2e320af16e3fcaaed4846513bb943d"
+    },
+    {
+      "bytes": 5068,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_likelihood_20261029/crossfit.py",
+      "sha256": "12cc5340b14e5d94655bf0f0536e4a700e07fb31e2676f6bb6538bbdf72a64fe"
+    },
+    {
+      "bytes": 9715,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_likelihood_20261029/density.py",
+      "sha256": "dd5584a8712b411cc4d1c07023b13132842f0b71a8d9f15d310959b8e1fc50e2"
+    },
+    {
+      "bytes": 4341,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_likelihood_20261029/neural.py",
+      "sha256": "8e84136021f7868b8ee09c82b0905c1d3f84594d973a4e74374a6189f86d466f"
+    },
+    {
+      "bytes": 22464,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_likelihood_20261029/run.py",
+      "sha256": "40f5af01b89a460b428e9978645eb8e05ee651196dbee31957f0517aad72ea23"
+    },
+    {
+      "bytes": 3846,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_weights_20261030/learning.py",
+      "sha256": "4142fcd7c052aace2b413fe22ae4a79c1ceeece90da8dbd3b4a21dae4b327aab"
+    },
+    {
+      "bytes": 15786,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/conditional_weights_20261030/run.py",
+      "sha256": "db582ab51bf8b6120dd0f8a2e1fec5fa7cf6944285e0917a1df0d3bd7578e880"
+    },
+    {
+      "bytes": 79,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/__init__.py",
+      "sha256": "7cb5576eed7963d6ea40b9b8d86f5fabdc62505a7a7f76760b66569924e30276"
+    },
+    {
+      "bytes": 8865,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/checkpoint.py",
+      "sha256": "3d9c298616a5127a2f73d7d84a57d92fd02bed40996115527bf1a4f3f140b015"
+    },
+    {
+      "bytes": 1151,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/conditioned.py",
+      "sha256": "5c6746296794ba0b445c350e9507b8a55cbe5b3c8927241722f764bcdcccb0dd"
+    },
+    {
+      "bytes": 9220,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/conditioned_run.py",
+      "sha256": "f96a66af9cacf9a24087904d637dd518628e6aa960563a71fc5d64c7c3a1ffba"
+    },
+    {
+      "bytes": 6155,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/forecast_audit.py",
+      "sha256": "65ea5a4d57110d9a939b4fa7e6ab5eefd412329d5c95dd5aac47352b544e9d9a"
+    },
+    {
+      "bytes": 8245,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/model.py",
+      "sha256": "aec8f899e4bd8699af71ae7237d209e986cd87773e0e5dc51b17313160626838"
+    },
+    {
+      "bytes": 5136,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/scaled.py",
+      "sha256": "04b03732141eb7e3239e42ee05d0cfa9c423e32b5ff23a4d367d2c2f02e77490"
+    },
+    {
+      "bytes": 4750,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_memory_20261028/source_controls.py",
+      "sha256": "e68560c083374a08b9dfc38ab89ead6cbe238bdb77415822053ff689f64a7720"
+    },
+    {
+      "bytes": 210,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/__init__.py",
+      "sha256": "b0b0daa4906a43844b7a01c433ef035bd0b55e76ae4ed4ce9dca5938e1d199a5"
+    },
+    {
+      "bytes": 27037,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/audit_full.py",
+      "sha256": "0da00336896f7a1247546686add1c07124d8ea9891ebf403e5b5a7f1b213cb87"
+    },
+    {
+      "bytes": 5793,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/learning.py",
+      "sha256": "c34288da8971e109e9197a9386bada36cf6f27c3b63e7266c6b55111d8972179"
+    },
+    {
+      "bytes": 1760,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/observation.py",
+      "sha256": "e6c18caadf43c85b69e694ad33ff4d2ea441edc13f6c37d66d077f0cf89bacc3"
+    },
+    {
+      "bytes": 14609,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/prepare.py",
+      "sha256": "3a9b3da28f642c4a1762c58ff242d9255ab4f01bfb12e7b5e704847705bd9fff"
+    },
+    {
+      "bytes": 15877,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/replay_full.py",
+      "sha256": "eb7af4c135e569920c4b54d9dbdf00f61647c59df37abda46c555a49c8bd41dc"
+    },
+    {
+      "bytes": 25672,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/run_full.py",
+      "sha256": "1bd8da962a7a685d7fb5aa1ab3d7c911531fd511fdd5e0c352ab2957bb7f38d0"
+    },
+    {
+      "bytes": 9929,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/scaling.py",
+      "sha256": "7e94e294effbe2470c5864f717c44516a0105e9416ae436516f2fbeba9302f7d"
+    },
+    {
+      "bytes": 7984,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/source_episodes.py",
+      "sha256": "99d67d95614f84f72a6fa8944f074c58909f5371c2ca84718eb3486990fb1d87"
+    },
+    {
+      "bytes": 13260,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/source_run.py",
+      "sha256": "724b4ca34e634eb7a9572aa7aa71747bb5a338dc2cddcf64c81f8fc321c664fd"
+    },
+    {
+      "bytes": 5243,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/stream.py",
+      "sha256": "f3755c33680a3a43198eb05dc6d50851ef4ed96f9ce4de803af37d9db07092da"
+    },
+    {
+      "bytes": 1471,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/context_vector_20261030/teaching.py",
+      "sha256": "4cf910cd034a8a9fc917d8a2fd74e09ecad66ab92d2f5cdb2818fdf37eca0fb0"
+    },
+    {
+      "bytes": 10156,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/continual_episode_20261023/learning.py",
+      "sha256": "082060ce015d095fb589709778bc8570cd79abaa97e821bd31829b979eed4bb2"
+    },
+    {
+      "bytes": 11676,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/continual_episode_20261023/run.py",
+      "sha256": "cb1137e841542e193491e67ac11eb5163b4fa0993f47e7689530f5e3e3b8a70d"
+    },
+    {
+      "bytes": 83,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/critical_shot_meta_20261102/__init__.py",
+      "sha256": "e8a2e35908e708fa60c41e706d708dab3dd264db1533ca2364821164afe81a27"
+    },
+    {
+      "bytes": 2359,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/critical_shot_meta_20261102/objectives.py",
+      "sha256": "0df6fcdb289aa7e0894d742c31f6855d4d12e51cb434d8718b386835d078b5a9"
+    },
+    {
+      "bytes": 10530,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/critical_shot_meta_20261102/prepare.py",
+      "sha256": "05a9ad42bbe5f9e4b42f89063851971a534af426bad8a0c146ab54f5c03649ee"
+    },
+    {
+      "bytes": 4174,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/critical_shot_meta_20261102/replay.py",
+      "sha256": "84f458a17bb2a15aa3900068aaab7e963d005696dc9e16fbba261b4b7ff177c1"
+    },
+    {
+      "bytes": 13757,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/critical_shot_meta_20261102/run.py",
+      "sha256": "376a4a690eeeecbc1bb39d8b60dd27bdaab4fef524e62e7b835613b0c72a86bd"
+    },
+    {
+      "bytes": 4118,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/critical_shot_meta_20261102/stream.py",
+      "sha256": "daa2a6bff28888d9d4b35333ccebc82fe4afbb28adfdf9c169c6efb42e71135b"
+    },
+    {
+      "bytes": 37,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/current_order_20261031/__init__.py",
+      "sha256": "827a364e6374a243bdd6432bc7318069c6d2241ef3392c931780eca3e047ebe9"
+    },
+    {
+      "bytes": 4376,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/current_order_20261031/order.py",
+      "sha256": "2a54c286fa87b35a6be390a8c5552eb5f95b1b55aa4151b8a2674e2a76a91d60"
+    },
+    {
+      "bytes": 1618,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/current_order_20261031/stratified.py",
+      "sha256": "ea4d2f3120e2f8034932c83260b87e9b2b2926b54f1f005cefdbf0dde95daac6"
+    },
+    {
+      "bytes": 6066,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/curvature_memory_20261024/learning.py",
+      "sha256": "f41a262bb3ee4a403511761f16055e9d0d1ea7e6261484c0b7ed66ebf187fc41"
+    },
+    {
+      "bytes": 10632,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/curvature_memory_20261024/run.py",
+      "sha256": "cf984dbbc4fef1e1891daba2f1e3e85d759f600e7cad413beee6377987713b26"
+    },
+    {
+      "bytes": 5704,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/data.py",
+      "sha256": "9b0acf29bcd10908a603cc0b27834d58747400ad25efea0c427931be0af4f48d"
+    },
+    {
+      "bytes": 6968,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/deepcoral_prefix_20261022/learning.py",
+      "sha256": "608b4f0a515e313efc0d5ca315f6df440383188d558914789bbab9575d7eb49c"
+    },
+    {
+      "bytes": 15068,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/deepcoral_prefix_20261022/run.py",
+      "sha256": "6d96840c6968e3bce7eadf98e78a97c6a8466788efc996587f38f022a00c2a08"
+    },
+    {
+      "bytes": 7095,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/delayed_recurrent_memory_20261025/learning.py",
+      "sha256": "5cba9dc9b0e9625437130136294295467ed523385a04d8047f7e5fce7e3cf87e"
+    },
+    {
+      "bytes": 6639,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/delayed_recurrent_memory_20261025/model.py",
+      "sha256": "a87ec7ad8a778200c06d358eb3bbc44b1a705b2779e65080ceb2b18f271a7c67"
+    },
+    {
+      "bytes": 69,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/difference_feedback_probe_20261102/__init__.py",
+      "sha256": "e6d43729952356e3f9811bfcb3cd12d8633bfa82a8833f3a47b657bea87170dd"
+    },
+    {
+      "bytes": 3981,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/difference_feedback_probe_20261102/core.py",
+      "sha256": "f9f5b87175e36fa496068c66079d769cb07acc32973fc38df4a2b1bd0449c6c6"
+    },
+    {
+      "bytes": 11345,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/difference_feedback_probe_20261102/run.py",
+      "sha256": "96d944699edae2a3a9ed050bf5dfef43d0cfd82c332550c9d472534d5f590dfd"
+    },
+    {
+      "bytes": 7772,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/difference_feedback_probe_20261102/summary.py",
+      "sha256": "834486ba22495bc9b40710ac5b7ba636aebc67f23b8dc495bb00d6c0f0c4d7b4"
+    },
+    {
+      "bytes": 3684,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_decoder_meta_20261102/core.py",
+      "sha256": "0f32cd722151bc0f2cc4a31e1049e094a175779e5c66a94964e93080d9aaf443"
+    },
+    {
+      "bytes": 10872,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_decoder_meta_20261102/east20.py",
+      "sha256": "dcf5cd4c9f2bf3a94086a20f3d2edbfba9e2cfe3e180bd93e9fba65d7341e38d"
+    },
+    {
+      "bytes": 81,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_fast_memory_20261104/__init__.py",
+      "sha256": "0f4772e0693357806c62d5f07cbc6c763a0d83cea516676f862dc680edd29fd5"
+    },
+    {
+      "bytes": 7166,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_fast_memory_20261104/fit.py",
+      "sha256": "cbf681b738bff2c17f939c206a8f152aa76d724f2c74f1dd6ee52bdbd2039dd6"
+    },
+    {
+      "bytes": 7889,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_fast_memory_20261104/memory.py",
+      "sha256": "4453e45cf85177ca736991b1728bdc4306eee77925c1ac085ba2c673d87c9fa7"
+    },
+    {
+      "bytes": 1295,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_fast_memory_20261104/model.py",
+      "sha256": "234fbd07e4d995dc10d609e928def4d7ef7319e2d9f615d2f162936bc9942985"
+    },
+    {
+      "bytes": 4413,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_fast_memory_20261104/rls.py",
+      "sha256": "387f612254eead1bcd325cbe4ca61c015199daddb32967712a23b6df9b79b7ae"
+    },
+    {
+      "bytes": 12194,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_fast_memory_20261104/run.py",
+      "sha256": "9dcd1cc0c2f3ce6db7bafc06c1e69b96a3c14754e973b34dbc4642fd0378f8a5"
+    },
+    {
+      "bytes": 4911,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direct_fast_memory_20261104/timeline.py",
+      "sha256": "7f3aa026204799093807e125dc301163e1cd84e37970006a0fefee97d390e678"
+    },
+    {
+      "bytes": 71,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direction_teaching_20261026/__init__.py",
+      "sha256": "c02c89c998ff35b590487fd2065bc5fd48b50253e8e6c1e146c5faf231d0e102"
+    },
+    {
+      "bytes": 3834,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direction_teaching_20261026/checkpoint.py",
+      "sha256": "b7139aa30ea6fe051c65d7bdb0abb66f71aa6ff46783caea6f7539a9ef38bb0b"
+    },
+    {
+      "bytes": 4617,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/direction_teaching_20261026/learning.py",
+      "sha256": "3d4772c52ea4761742349949204b893475bc1b56315b210b37ed0c4d213fe0af"
+    },
+    {
+      "bytes": 5042,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/diverse_support_20261023/learning.py",
+      "sha256": "95655eb0f1ea9d6cc0990185c24158c4013e8caac9ef672f23de5f8232b78fdc"
+    },
+    {
+      "bytes": 9915,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/diverse_support_20261023/run.py",
+      "sha256": "b51ad10d02bc20f12d9e9fa3e6d607b29ba571e888c8305f5c4e52d067944835"
+    },
+    {
+      "bytes": 2958,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/diverse_support_20261023/selection.py",
+      "sha256": "76d1d67e54ad390e4d51667545be166dfb2908bf00d83d1c1891ae44fa543577"
+    },
+    {
+      "bytes": 77,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/dual_history_ttt_20261101/__init__.py",
+      "sha256": "73f86e9906050b3b2cfa20b03ad91ef516518dd3cc523f121a4098a5b72fc123"
+    },
+    {
+      "bytes": 9893,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/dual_history_ttt_20261101/model.py",
+      "sha256": "86dbec9dac42d0baa48907f8d016af7e60ca2522257a8cd6957c3072f65cbc4e"
+    },
+    {
+      "bytes": 12472,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/dual_history_ttt_20261101/run.py",
+      "sha256": "67eaf88702ee8ef7204dd95bf1d39f7772709e7d30f5032f2971764ee9c08d7b"
+    },
+    {
+      "bytes": 1168,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/dual_history_ttt_20261101/stream.py",
+      "sha256": "2bffa3a70f9acdc031fc4c0b160a6158d0c83eac01011d068744fdcfcc66e30d"
+    },
+    {
+      "bytes": 79,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_context_operator_20261031/__init__.py",
+      "sha256": "1b41cdccb6ed0d046120572ad412b173ca56ac65d3b3253d73b086563e59e80e"
+    },
+    {
+      "bytes": 5106,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_context_operator_20261031/learning.py",
+      "sha256": "0196f46ad654d23a93655167621051a8ad2b3aeb448737cfb29a1366053bbeda"
+    },
+    {
+      "bytes": 9031,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_context_operator_20261031/prepare.py",
+      "sha256": "8e0c8bf7a69086dc32af88dec3d07068e4ea3b1a6687936547477fa66d1863f0"
+    },
+    {
+      "bytes": 11867,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_context_operator_20261031/run.py",
+      "sha256": "2029a019705523d47c5bf2c3d7bf4e1c83c7d67ba0152c08bc7140deb178dfc6"
+    },
+    {
+      "bytes": 6298,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_context_operator_20261031/stream.py",
+      "sha256": "c09df0bb83bd9a45a0094cdeab4dadd4dbcb3a28a679d0290dc52a35cfcb0c4c"
+    },
+    {
+      "bytes": 15879,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/audit360.py",
+      "sha256": "751027a9df59af4be171eb3cbb957deb463aec87a74ceaab1928ddae869bdbca"
+    },
+    {
+      "bytes": 1647,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/core.py",
+      "sha256": "88f7c74abfd66bdb6bbc3a7bb077329dfef6dfa0a23f4975b5c80260c8925163"
+    },
+    {
+      "bytes": 25524,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/functional_audit.py",
+      "sha256": "b26435ca764a2f35f8f717167b7cbb1b497595e8ceeda40327109bbba0df163c"
+    },
+    {
+      "bytes": 17095,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/functional_stream.py",
+      "sha256": "ba9ad96f128690c82fe213e91d5c36ccce5bcc1be3a4cd9ea35f01ee3899f0a8"
+    },
+    {
+      "bytes": 3648,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/functional_update.py",
+      "sha256": "8499b1f63322f49a792df6d584cef80ee5dbbc6aaa71318225d248814b4729cd"
+    },
+    {
+      "bytes": 8877,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/neural_replay.py",
+      "sha256": "2c5e052ed8fa93cb326a91d4a1d633962d3f40544e7720c9bd2c8c99ea89c250"
+    },
+    {
+      "bytes": 17108,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/run.py",
+      "sha256": "926a547c766f629424fa5e51047e2baa75dec6e27b0231770dd8dc5b1b0d663e"
+    },
+    {
+      "bytes": 15671,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/east_decoder_calibration_20261102/stream360.py",
+      "sha256": "7de59fe3ca99b5d478f9bf108aed19afdfd9baed31e9d4d2365fc087521bbd9c"
+    },
+    {
+      "bytes": 3860,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/entropy_stream_20261023/learning.py",
+      "sha256": "d0124a14731de2a18f21bf4cb8c910119b9cc0a81518e490ad44225426531d5e"
+    },
+    {
+      "bytes": 79,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_conditional_feedback_20261102/__init__.py",
+      "sha256": "c5bad9b141281ce85ad2f51b2fe4a4aedcccc048a3dedbc2298b644ae0dd461c"
+    },
+    {
+      "bytes": 2228,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_conditional_feedback_20261102/context.py",
+      "sha256": "e3dd3e94fbd58cde1c35c67a8c6d53d9816726cb193f909f1697da03a16374f0"
+    },
+    {
+      "bytes": 14470,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_conditional_feedback_20261102/context_fit.py",
+      "sha256": "4623581f2b99afa3d034e517052b3bc6d25e5c7ed7c499f3e38d9bcd7ba09473"
+    },
+    {
+      "bytes": 1497,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_conditional_feedback_20261102/core.py",
+      "sha256": "8881337e304a304db28ed21dc1d6e5d2dc1a1ac065683b06d30c685ceb305ce6"
+    },
+    {
+      "bytes": 18458,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_conditional_feedback_20261102/pilot.py",
+      "sha256": "d10d0e6bd0d7e8052cdc5712a066eb9aff504865361d5f4bec38ca26fb118588"
+    },
+    {
+      "bytes": 6305,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_content_20261023/probe.py",
+      "sha256": "0f1aff208856d7497a1a5246dfc2684d7e75fbcfc4d09434888115d022e1ad70"
+    },
+    {
+      "bytes": 19448,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_prefix_probe.py",
+      "sha256": "fcb595346b870bc6265e73d93cb9e5e2410af9d7c35f7d574c1e6a35b97cbb29"
+    },
+    {
+      "bytes": 78,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_teaching_20261026/__init__.py",
+      "sha256": "2d4b79f8b771d2673467bcf9a8decfea1031a621f5fc7a1fe48ca1f53ab7b5de"
+    },
+    {
+      "bytes": 2321,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_teaching_20261026/checkpoint.py",
+      "sha256": "7d5062cf6ac553b3714f28c2f1e626ac5198faeb6481610a7cfa328d1ee53bef"
+    },
+    {
+      "bytes": 4537,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_teaching_20261026/learning.py",
+      "sha256": "bfc181ced821e0fa56e55cfc39b96621b7d77f2f6b37f6b306e94b62a097d16e"
+    },
+    {
+      "bytes": 78,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_temporal_teacher_20261103/__init__.py",
+      "sha256": "3dd467c978286d0d8fcbb9cfd723f855e360a5dc349050901229b54761d3e47f"
+    },
+    {
+      "bytes": 6198,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/event_temporal_teacher_20261103/pairs.py",
+      "sha256": "337de9bdfdc060110ee65add5686ae0d7ada7ef0c78a41c23f0a79128f335467"
+    },
+    {
+      "bytes": 2740,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/expected_dynamics_20261028/forecast.py",
+      "sha256": "6a1a3aa6ff0327f7351dc51b3b4a0295223d2a8311325fdd4b9d32e3ee4318b1"
+    },
+    {
+      "bytes": 1226,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/expected_dynamics_20261028/memory.py",
+      "sha256": "1c61a29761635f952f757f9d6806524d65f3193d752cd36074b241a11fd03218"
+    },
+    {
+      "bytes": 13361,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/expected_dynamics_20261028/pair.py",
+      "sha256": "f350f541d342f5894cdb6b300cf0479937254fdf2c5daff8835360a6e920d561"
+    },
+    {
+      "bytes": 5481,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/fast_direction.py",
+      "sha256": "095496b0fee3e268bd37a1ac44e3011e43c56394ca9bfe6346349d1368b18869"
+    },
+    {
+      "bytes": 7441,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/fast_meta.py",
+      "sha256": "a5f7863b2c10f8b6e8efebc826c86482c3081b49c72c92ee12aa8faaa0c2897c"
+    },
+    {
+      "bytes": 835,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/fast_update.py",
+      "sha256": "a7fed4318da953c31ec5f5464b3d7faf289b83ce4457cc840064fec26ac95ab7"
+    },
+    {
+      "bytes": 3297,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/feedback_capacity_20261024/learning.py",
+      "sha256": "57fffff6730c0b1104a2cceee6581486a3ed29a4c21e70a70412c2f487e12b09"
+    },
+    {
+      "bytes": 7624,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/feedback_cone_feasibility_20261024/learning.py",
+      "sha256": "5aa6dabc17ec6a4b2f2d26bab03ac61f67659803bd77e03ba4ff9a5df0f65dff"
+    },
+    {
+      "bytes": 2787,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/feedback_cone_feasibility_20261024/policy.py",
+      "sha256": "0f6a8db355395d4cac464eba23689b4c18d24cb43ee3dc4b3210fc27a25f7cb1"
+    },
+    {
+      "bytes": 10346,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/feedback_cone_feasibility_20261024/run.py",
+      "sha256": "4d84628700e9d873875ca6b0568f2a2f2e955bf05e118ef20f4d0f1c6ed27202"
+    },
+    {
+      "bytes": 9059,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/feedback_cone_feasibility_20261024/stream.py",
+      "sha256": "08c92b4640d40e2075130c589ed43c4a629ebba0a9138ed0b9a18fd105c3909c"
+    },
+    {
+      "bytes": 1846,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/feedback_gradient_20261023/geometry.py",
+      "sha256": "bf09f6cb0295470984415d8bf56faa87c8732b8920b01d6358b723d19cc0cc30"
+    },
+    {
+      "bytes": 3029,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/ffn_intra_20261005/model.py",
+      "sha256": "8e0ceb0086b7f64cce7075a22f6e9c45b17389a9d02f3c05390c5cb2fa575244"
+    },
+    {
+      "bytes": 10172,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/finite_conditional_loss_20261025/learning.py",
+      "sha256": "566005996bf5c7362426ced662878b1c432bbd45bfc7e8cf60e3cc81c4365117"
+    },
+    {
+      "bytes": 3014,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/fixed_test_protocol.py",
+      "sha256": "a83ef49533c942fbcf0532074e90b7b91dc4b48ac14f9491262497d1b4cca755"
+    },
+    {
+      "bytes": 5634,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/forecast_token_scope_20261023/learning.py",
+      "sha256": "ec95ab10d7e43259a06a4b0972a9c8d9a24728cc0bddb9733834a4ad80f4c1a9"
+    },
+    {
+      "bytes": 77,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/full_path_meta_20261102/__init__.py",
+      "sha256": "d84db9a557ed8df537ff02a1952b0d7360c89d78932d5adfbd273f7b8fd73733"
+    },
+    {
+      "bytes": 2541,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/full_path_meta_20261102/core.py",
+      "sha256": "f728cab98b56d4b9c411bed1da92a4f3d70b57c2b1b6007072603b32e12bdab7"
+    },
+    {
+      "bytes": 5230,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/future_forecast_20261023/diagnostic.py",
+      "sha256": "c5b3ba3e7b6854697f21cfad20bc1a83ed2d981ccbf55d82bfe21a768ae8f0f2"
+    },
+    {
+      "bytes": 65,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/gate_loss_audit_20261101/__init__.py",
+      "sha256": "d4b93f17267db28c4447db4d5f0b633df43a55960003ce3e619c5eb50d903fb6"
+    },
+    {
+      "bytes": 1742,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/gate_loss_audit_20261101/core.py",
+      "sha256": "47cf5b476f1c1edee3b134bdc5c430cd1d55742692efc68243b0ff2ed64ba626"
+    },
+    {
+      "bytes": 1383,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/group_protected_meta_20261102/objectives.py",
+      "sha256": "1bde17ebdafcdf0eb059c200519e9926e0727bc318a69d0ddf821b7f44406b85"
+    },
+    {
+      "bytes": 10774,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/hdf5_authority_audit_20261103.py",
+      "sha256": "eb6b5f69deb8ee691083f89d2f79a993dd8d86a77295225add242cc4862f7575"
+    },
+    {
+      "bytes": 7314,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/hdf5_score_recheck_20261103.py",
+      "sha256": "53edcc5fab46789144b8018fc26bef4e59ce22d0a2ebeda8d569fc5f72aa98d0"
+    },
+    {
+      "bytes": 1292,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/heldout_threshold_20261023/calibration.py",
+      "sha256": "c1d3697ecd4e75e18ee235db8901463a8a08981c4fd79b78dee81e2743e8dbf3"
+    },
+    {
+      "bytes": 9101,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/heldout_threshold_20261023/run.py",
+      "sha256": "a556b1b92bfc48a2aca998029ca8786e9b46c4f8e60d97e1e1d13e08b3f98f0a"
+    },
+    {
+      "bytes": 77,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/history_gradient_metric_20261102/__init__.py",
+      "sha256": "927488ee9896be16c01dcb218607da29e899af47f6848cedf4eee1a5b3342718"
+    },
+    {
+      "bytes": 7148,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/history_gradient_metric_20261102/core.py",
+      "sha256": "a1d91cb774d473a58be04febca3accebce82cd0a394d7b414ff156824324d533"
+    },
+    {
+      "bytes": 4705,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/history_gradient_metric_20261102/run.py",
+      "sha256": "2557157020712c98cc7c16548a0864cd5e21fb46618c86aba00d376cd40a11cf"
+    },
+    {
+      "bytes": 9357,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/history_tangent_20261023/learning.py",
+      "sha256": "58a2ec0e72edd26d55f3d2792987aa2867db55cb0f6ece020ab9963656a3db02"
+    },
+    {
+      "bytes": 6014,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/increment_forecast_20261023/learning.py",
+      "sha256": "ecf34d5f436b33504be06728350a58ef50b96ddf06228a07dfb1411a67efe7a4"
+    },
+    {
+      "bytes": 80,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/innovation_metric_20261102/__init__.py",
+      "sha256": "d357a4b3a502f48667f98c40ee3631932efdd31b660901bd26b737f324f726ec"
+    },
+    {
+      "bytes": 4231,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/innovation_metric_20261102/core.py",
+      "sha256": "98ca8369ce77a97ba5d5bc11626b9d8f436b025e77e618f87d328d9c9cb1a5f7"
+    },
+    {
+      "bytes": 5281,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/internal_fast_window_20261023/model.py",
+      "sha256": "8211642e384732da5633a6a98576f14d0471b90625fd721b63f95a8a8ff89387"
+    },
+    {
+      "bytes": 9237,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/io23.py",
+      "sha256": "5a26ba79e9fbc7bd9480ef03fe914f83878d108b11257a9e88b3ea4f6f8020e8"
+    },
+    {
+      "bytes": 75,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/joint_lora_20261104/__init__.py",
+      "sha256": "b223dbfeab83bc5ff4e73044436c39c736b6c102bbe4e5048316316c75479c18"
+    },
+    {
+      "bytes": 6129,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/joint_lora_20261104/model.py",
+      "sha256": "eaaa052179b2876de25d569f8077cda23bcb88c27f6bc168307a32ee6e288161"
+    },
+    {
+      "bytes": 17566,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/joint_lora_20261104/run.py",
+      "sha256": "9be5ea33d83589dbc8686b2a2170a350ff031a1d1c4c192d81d8999efe67a506"
+    },
+    {
+      "bytes": 10363,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/joint_lora_20261104/timeline.py",
+      "sha256": "f4c23996d3b35a808598dabe18236c36098519a5a92dc828cf81a75dd8f5abdc"
+    },
+    {
+      "bytes": 6763,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/joint_lora_20261104/training.py",
+      "sha256": "d67d1afd891f2c66e996fdbb140db208167d0dbdbb876f5fab1136f61ff0c79f"
+    },
+    {
+      "bytes": 2697,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/labeled_alignment_20261023/learning.py",
+      "sha256": "4f34099ffb8e9d2ee35c6c562af89564bac8381cba9c6be2e628c4a81a405a98"
+    },
+    {
+      "bytes": 13957,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/labeled_alignment_20261023/run.py",
+      "sha256": "4e170539641656ec7599f683c4cf399af4eb5b55287a957ecba1e2932550dd74"
+    },
+    {
+      "bytes": 5775,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lag_bias_feedback_20261022/learning.py",
+      "sha256": "e5e84532cc5537025cfe192701816df809ab57629a5b0d25b517a0f33c1d7cdd"
+    },
+    {
+      "bytes": 5883,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/latent_completion_20261028/model.py",
+      "sha256": "0864460d16034942ae01b37d203ef37208cb06aa9ddacd9bee9fefdfd8022b72"
+    },
+    {
+      "bytes": 9671,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/latent_completion_20261028/stream.py",
+      "sha256": "fb41035e69dd463b9265c15fbee60d0c0be1889f952e48dfd938d1e8e84d6910"
+    },
+    {
+      "bytes": 1845,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/latent_features.py",
+      "sha256": "145e40a460a5d33930c6c9c0ec12f3b6438cba0721e70a2ad58f727ca8607463"
+    },
+    {
+      "bytes": 6103,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/learned_update_loss_20261023/learning.py",
+      "sha256": "da4ca01056f9b8e36ffd713999793ae2fb5dc497e7a45adcd7560e7a4eccc832"
+    },
+    {
+      "bytes": 3566,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/learning.py",
+      "sha256": "5fab089c0312d8627b95eaf2b1d48d1c4ec14ea9616574fc13ca404e846bc68e"
+    },
+    {
+      "bytes": 6813,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lifecycle_stream_20261025/audit.py",
+      "sha256": "03ed14a180312f4f18adac227ab3ada3185dc0fe8e7e0d6f524d78006dbdca9d"
+    },
+    {
+      "bytes": 7154,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lifecycle_stream_20261025/learning.py",
+      "sha256": "a940609cec4b95f5ab48a4e6e3a75de2034ff723007ccdb8019be5a6740218f3"
+    },
+    {
+      "bytes": 3486,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lifecycle_stream_20261025/model.py",
+      "sha256": "d91c9b53a08d712c0385850b21cf5a768fba543a129a711235ca4c7a98bf20a1"
+    },
+    {
+      "bytes": 2419,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lifecycle_stream_20261025/protocol.py",
+      "sha256": "5db7667b8b4d0f2fbaba3c4639f0799670756234ac2f24b85f7af6f66981022c"
+    },
+    {
+      "bytes": 16697,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lifecycle_stream_20261025/run.py",
+      "sha256": "6216d46f593dd1ba04ff4fcb6d337473cc512e5c493237b040b894ab499a2dd6"
+    },
+    {
+      "bytes": 3930,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/local_factorial_20261029/acceptance.py",
+      "sha256": "76b7b9822f4268ef943368a7180f791db19986f65577572b688acf1a23c6f974"
+    },
+    {
+      "bytes": 9217,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/local_factorial_20261029/learning.py",
+      "sha256": "ad2fe66b5fae00620e04a39e92adb390ca7e7127e5c00b9e0fb8280ac43cf1d9"
+    },
+    {
+      "bytes": 11606,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/local_readout_20261029/learning.py",
+      "sha256": "f18831eeb71abdd2b265087f36ce4fda78ef980174d4f3014b68c6b5512cca18"
+    },
+    {
+      "bytes": 73,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lora_stream_20261102/__init__.py",
+      "sha256": "4aaf702d541b550eee3830fd41f8a31a86b3252cf4e9499c8fb8bc0c884d75b0"
+    },
+    {
+      "bytes": 7422,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/lora_stream_20261102/core.py",
+      "sha256": "b908da09e10dae346f120aea97dd3b33dfc78ade777354378a45fe5f6fd8e0ba"
+    },
+    {
+      "bytes": 74,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_repair_20261104/__init__.py",
+      "sha256": "7b6e891086e6fbcd5213636d9cc6023e1dd5bee579dd414c6c59967efba183f2"
+    },
+    {
+      "bytes": 5796,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_repair_20261104/core.py",
+      "sha256": "a9e611beffc11a577100284911134d2c20f6f2797ed0642f79d508f545a4606a"
+    },
+    {
+      "bytes": 15235,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_repair_20261104/east_evaluation.py",
+      "sha256": "469ae7e49d45f001dbe4806a65935368adb9649d1483b9ba7cce632dc85cd62a"
+    },
+    {
+      "bytes": 20561,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_repair_20261104/evaluation.py",
+      "sha256": "e412b8e9b357ec50d6e59e042591b8d40554e6605387413f30abfbcef6100d0f"
+    },
+    {
+      "bytes": 8229,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_repair_20261104/intra.py",
+      "sha256": "715186b4caf986aedad1fda3260089e50345e6416ae9d13cab1e6dd15295cec2"
+    },
+    {
+      "bytes": 15004,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_repair_20261104/training.py",
+      "sha256": "2c54aad1aebf2e08b3591a3a1aac5bc9f681f430debebcf7bf0585cb00c189ad"
+    },
+    {
+      "bytes": 78,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_separated_intra_20261103/__init__.py",
+      "sha256": "041eca7bcc60c778b6471609d61ee201407633d5837d4ca5a7d7812e5a4cedc6"
+    },
+    {
+      "bytes": 2328,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_separated_intra_20261103/model.py",
+      "sha256": "4154126f01401c296dfbfa55257f7a11c393f4ac7f347ea2b5fb322b3a1e8e0f"
+    },
+    {
+      "bytes": 5915,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_separated_intra_20261103/pilot_core.py",
+      "sha256": "a9c8108c4e72def1ec6dd1b35f1a6d16ea09040250346f65f5639217ce23f14c"
+    },
+    {
+      "bytes": 14197,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/mask_separated_intra_20261103/run.py",
+      "sha256": "3744d6c1976566f40a39131e8207dbb93ed1fc9c4f01de63a106f04315a38963"
+    },
+    {
+      "bytes": 70,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/masked_state_20261022/__init__.py",
+      "sha256": "ed647f9f21688bdf0df5453b23f9c41919ec5b551cd48eadee1e90858f388cb2"
+    },
+    {
+      "bytes": 7819,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/masked_state_20261022/model.py",
+      "sha256": "bb4c01f34971abf3fb2f4d4150979131300b327e72298957a7cd0435563d7d8b"
+    },
+    {
+      "bytes": 5878,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/matured_negative_20261023/learning.py",
+      "sha256": "817208f8949c1f6cbf5c9cbed907c4c001fc094a42ce74842f4b5fe603ab38e7"
+    },
+    {
+      "bytes": 10353,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/model.py",
+      "sha256": "a07d66993a26bd9b6b35e14f3cfe1ff225d41458f70318c93b9be45330130261"
+    },
+    {
+      "bytes": 63,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/native_token_probe_20261104/__init__.py",
+      "sha256": "2b4b2d913936378ba0a98298f1c724ba86f7b57686a801e513bada58d7aa894d"
+    },
+    {
+      "bytes": 8008,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/native_token_probe_20261104/core.py",
+      "sha256": "843e031f946c3cd10a638b64d0525309ae5e6ca13adb65ee065d1613097a7b93"
+    },
+    {
+      "bytes": 22206,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/online.py",
+      "sha256": "1ceb5812da6fce342279f51b913d56bc9f20afe1445020aedcab9b439c702e61"
+    },
+    {
+      "bytes": 7140,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/operating_point_audit.py",
+      "sha256": "1225e5cd67386fe1734ca911de483d0d1513ac0fe8478ebc3c301fdc0af63a27"
+    },
+    {
+      "bytes": 11405,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/operational_bag_loss_20261025/learning.py",
+      "sha256": "05793bea83b2b1f2eacf255858e25a3bedf3fcabe10ec3036197a8984fc8b807"
+    },
+    {
+      "bytes": 2215,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/operational_transport_20261030/gradients.py",
+      "sha256": "4dd2de7661b462ca18d751efbd61c891bfa2dc30eed0f52cd0e8fc21b4e26175"
+    },
+    {
+      "bytes": 5333,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/operational_transport_20261030/learning.py",
+      "sha256": "008832af3f9eb6d8e10de24254200eb60ae2093fe202756541117590cc593e88"
+    },
+    {
+      "bytes": 17585,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/operational_transport_20261030/run.py",
+      "sha256": "be3379db4e6d073d60411cf39f0544c6df4ace05145a72a523f2be5c94a1fa93"
+    },
+    {
+      "bytes": 6865,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/operational_transport_20261030/stream.py",
+      "sha256": "9cfca6ede96179b61228e0a72180c38d12554eda7d1b0eeb9d3362e9e574b09a"
+    },
+    {
+      "bytes": 3144,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/ordered_readout_20261025/learning.py",
+      "sha256": "5bf5a012ba500914eb614a313d0a5fccdd97b5f12ecd09ff67d52f4874b3e3a9"
+    },
+    {
+      "bytes": 72,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/paired_feedback_20261022/__init__.py",
+      "sha256": "dd362aba4bc50a0c0872d13eecc3d725746fa72b5ac6a7871fcf4caff7d2b552"
+    },
+    {
+      "bytes": 5906,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/paired_feedback_20261022/model.py",
+      "sha256": "4093cbf98ccc723c83c60607bd2b8a5548ba9f8fabc9522c50685a74aa43558e"
+    },
+    {
+      "bytes": 5700,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/paired_motion_20261110.py",
+      "sha256": "670a8ad94d9b9d3dd3e39f3e9b3f0ed3d857c156b85d6cde75dc557455833f5c"
+    },
+    {
+      "bytes": 6444,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/paper131_alarm_audit.py",
+      "sha256": "29b6c351e8ab5b926c26c4594e6701d21e97c78e5cc2968eb62e30de71ea6e6f"
+    },
+    {
+      "bytes": 851,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/persistence_control_20261023/control.py",
+      "sha256": "9f4cbd30710741bc01deb2b0aa164f7f672d67719844bd9576a5554d0c100ead"
+    },
+    {
+      "bytes": 6067,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/persistence_control_20261023/run.py",
+      "sha256": "101d10cfee7e20ae11d85be412780a3d6ea0831759142d4f1b1aa71984b6dfdf"
+    },
+    {
+      "bytes": 3267,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/persistent_ffn.py",
+      "sha256": "df3585ece54fb4b1ba7c4a8f7de432c66f51256390b3a538a06ee74d2b89c2bb"
+    },
+    {
+      "bytes": 12004,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/persistent_ffn_verify.py",
+      "sha256": "b3463e2844a7f4ba036d585a234a6975c0f8e45750d559c86f7d7e636a9357c5"
+    },
+    {
+      "bytes": 81,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/progressive_feedback_20261026/__init__.py",
+      "sha256": "40381d6326c3dd7451cea0b911d88e6e467a306c04b0305a51ab8bb7caf21cca"
+    },
+    {
+      "bytes": 5933,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/progressive_feedback_20261026/model.py",
+      "sha256": "ec8bd0dc715e4c0f215926ae8faf57a878753c547d0af57a2deb3a31d502cd97"
+    },
+    {
+      "bytes": 7500,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/qk_forecast_stream_20261029/learning.py",
+      "sha256": "415588b39d1376c5a946bfd830532f9827951be3ec3cda9cfcf5d5ab06227eb1"
+    },
+    {
+      "bytes": 6145,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/qk_matched_head_20261029/learning.py",
+      "sha256": "cca1d9c5f3a216e8ac235efca6eff19aaa23a2d028800eece4f91a49c0516267"
+    },
+    {
+      "bytes": 9862,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/qk_matched_head_20261029/run.py",
+      "sha256": "603338f4033a17e1b2072bcf625133c40e77b29106ee7d3225289b80451b13fb"
+    },
+    {
+      "bytes": 8083,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/readout_identifiability_20261029/learning.py",
+      "sha256": "0e46391060d3f8ccf078096cb312091e6d346a73602967dff8abd2258358e046"
+    },
+    {
+      "bytes": 12924,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/readout_identifiability_20261029/run.py",
+      "sha256": "edeec46a72194a152e4933386781d24d7e24e16fef465a803da27fbf79e7cf9c"
+    },
+    {
+      "bytes": 74,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/__init__.py",
+      "sha256": "0f658659abc402c8e77e4e9b2a5a4343aff701bfa611f1b8f2bbe2e98ab4847a"
+    },
+    {
+      "bytes": 5019,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/embedding_model.py",
+      "sha256": "660fad4d6f2afd225d8414bf8e9d8f9cc59d998a58fde5c8263f390f1c902ac6"
+    },
+    {
+      "bytes": 5249,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/error_replay.py",
+      "sha256": "1d87a59010dd0e2768148cdcfa654e801f373a66fe49f0b1f35ca5b9b30b1623"
+    },
+    {
+      "bytes": 27685,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/inter.py",
+      "sha256": "1a856db933852ffe35eb0301a5a9596e367e60fd1eaebfdcfaf3ca38462bb019"
+    },
+    {
+      "bytes": 25537,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/intra.py",
+      "sha256": "07f81db7e32d432ac16bd0d07664456b656bd9487efdbbabe315bcb7371bc9a6"
+    },
+    {
+      "bytes": 6204,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/model.py",
+      "sha256": "add373c4a9ca2cff5f09756bb5274e6df4cb57738ffbe6e98d3ce6934e82e706"
+    },
+    {
+      "bytes": 15335,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/prepare_prior.py",
+      "sha256": "469c568e685ebf6d9451eb5ccdeddcca98eb8195897934814d7eb8b13952a49f"
+    },
+    {
+      "bytes": 19691,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/run.py",
+      "sha256": "62c90e7172aaf54cf7ae4e800db3ad144dddb517439d9bcba50256ca03b935d3"
+    },
+    {
+      "bytes": 14410,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/shape_intra.py",
+      "sha256": "23a438ffcc4208aabb914fa5a9ec67ffe72a93ee8b6eebb84d5f85cdbc7e3a0d"
+    },
+    {
+      "bytes": 20054,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/source_replay.py",
+      "sha256": "43e6096aaa05ebb65fee76f19c08d5aaf48922bf951e0e2906c1fba403b129e6"
+    },
+    {
+      "bytes": 20269,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/redesign_20261004/stream_manifest.py",
+      "sha256": "30cd9fbabb79caf53ebd4d57979b0763af39fa0f2b09c7ce44d117d936d0f872"
+    },
+    {
+      "bytes": 14032,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/relational_attention_20261030/learning.py",
+      "sha256": "37e7cc4525540ffe93768cac5bcc0e68568a9bb7cae404701d119cdcbbe2ec8c"
+    },
+    {
+      "bytes": 16933,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/relational_attention_20261030/run.py",
+      "sha256": "c4d34b8533be5961140a7c1477f3bb697bbc943bd7c0fad30c66b9b07c865d4c"
+    },
+    {
+      "bytes": 77,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/risk_bridge_forecaster_20261102/__init__.py",
+      "sha256": "85e7a2d86a480627b67854d29dfc82b3343fa09329576ef0c6fc7621c750d692"
+    },
+    {
+      "bytes": 4726,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/risk_bridge_forecaster_20261102/core.py",
+      "sha256": "6e6e1bb12cb8dc7e41e977e6bfc4c88db747091ea21bbbfaa2690c157235bc10"
+    },
+    {
+      "bytes": 13847,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/risk_bridge_forecaster_20261102/prepare.py",
+      "sha256": "2abf0979c6b013f0e5d1e1b727e2e433e5f5c6abf0c8994f80b95536bca1817b"
+    },
+    {
+      "bytes": 9934,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/routed_ffn.py",
+      "sha256": "e04d58a2a1f28d90dc52fab02471bc99f7f83d04bc376ff5405f8cdd8f81b198"
+    },
+    {
+      "bytes": 6330,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/score_shift_audit.py",
+      "sha256": "a9639ef576b4a204aef6e950f2b5dbe91d6d14746fe7cba877415a73b5d56ae7"
+    },
+    {
+      "bytes": 77,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/shadow_commit_20261104/__init__.py",
+      "sha256": "76e1492e5d53f3211b69a79da579f0badcc9d5b3788fc666c4a7683b0fdb7321"
+    },
+    {
+      "bytes": 3523,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/shadow_commit_20261104/decision.py",
+      "sha256": "fc5d92accb62b58f0b1e8ec08ea5c3e00425d9799a94c88f37c520cc6455fd8d"
+    },
+    {
+      "bytes": 16580,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/shadow_commit_20261104/run.py",
+      "sha256": "2aecbb435a12a2182d5e2530096d0e7be700e5fa4b86228cca74b0fe254e4878"
+    },
+    {
+      "bytes": 6358,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/shadow_commit_20261104/timeline.py",
+      "sha256": "73152b109c3d7696a5e21f7c3a8858d0d9336366e666ffffcdb110d713c502c8"
+    },
+    {
+      "bytes": 3757,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/shadow_commit_20261104/training.py",
+      "sha256": "182e3b2f1d48a4ed7404e4aa82206cdc3b9cefd376303c520822832010061ebb"
+    },
+    {
+      "bytes": 62,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/short_history_20261031/__init__.py",
+      "sha256": "5201612d4054fdba89cdbce3f2b2494e3aa4e3cafabbac881abcb5c9bd7e9d2d"
+    },
+    {
+      "bytes": 1833,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/short_history_20261031/sampling.py",
+      "sha256": "349e9441369e215c35545a24edfcf2261f5eef77bd034af1500fc2554ec7c480"
+    },
+    {
+      "bytes": 4005,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/shot_objective_alignment_20261023/learning.py",
+      "sha256": "ddc62204ab27d713d9e39ab5e5d858ce316e401f49404350ad1339127fdebabe"
+    },
+    {
+      "bytes": 8120,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/signal_driven_span_20261024/learning.py",
+      "sha256": "64d87f92351f14c6b025d186f09cce740f41d6c2d2ae00176684fbe6fbb1bc9c"
+    },
+    {
+      "bytes": 11537,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/signal_driven_span_20261024/run.py",
+      "sha256": "43d0a9c557a03bbe196199718c442c22935459e1ac639f5110412c1d500301cc"
+    },
+    {
+      "bytes": 10241,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/simple23.py",
+      "sha256": "2234ab9c872baf1f5c6667225094d482b8c44ad83c091bb56bb7d8224e1a7b22"
+    },
+    {
+      "bytes": 2642,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/simple_data.py",
+      "sha256": "0d9b1e5f2caf5dc63cb227f79150ad0743d653d3b6f75546cc4df8277886f046"
+    },
+    {
+      "bytes": 19353,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/simple_online.py",
+      "sha256": "34f97c09bacdb755db3ea426cb52ab6f5e47b2446eb064181dc7bd5074122c6d"
+    },
+    {
+      "bytes": 10831,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/simple_train.py",
+      "sha256": "5716a805eed13578ae7dfc0fda5970178dfb579e87a9d51338a3b83f4c9d6ab9"
+    },
+    {
+      "bytes": 66,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/slow_fast_attribution_20261031/__init__.py",
+      "sha256": "593618d9fd5294da42b8ad39ec2d904e411be01fd83ffbbfd688b9cd22571c99"
+    },
+    {
+      "bytes": 3449,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/slow_fast_attribution_20261031/factors.py",
+      "sha256": "c1c7b0608470b2da2e0a276139da522e05db89136e25bb5b13ab4fc86edc684a"
+    },
+    {
+      "bytes": 14530,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/slow_fast_attribution_20261031/run.py",
+      "sha256": "fcdcabef2bf5cfcf0c6b9897da65edf0e7350a0e3c7889b766a8cce9a78e2fa7"
+    },
+    {
+      "bytes": 74,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/__init__.py",
+      "sha256": "4789f56462092debb013fced7a57cf87ede3f0dbf5e45733edd7c8b7fdb8f0e8"
+    },
+    {
+      "bytes": 10627,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/data.py",
+      "sha256": "644b44ed4e5a5c771ed60e48ffd6d8e8b22588461a726cd21744d29ada9abeed"
+    },
+    {
+      "bytes": 5711,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/design.py",
+      "sha256": "bf0b5fd75af98d24c1cc4a03f0d8ec2b09807b3a3420834859fa7a8bdb9c1e38"
+    },
+    {
+      "bytes": 12771,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/evaluate.py",
+      "sha256": "29156d9efb9fd1861d289d88f39d80b8c9cf6d7dbc4235148b6d0c80ad159f8c"
+    },
+    {
+      "bytes": 26937,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/fidelity.py",
+      "sha256": "c19db16b6cde67dcfc3e6301b81ab871ed83c57abfcb8df31f40ab46e785a654"
+    },
+    {
+      "bytes": 28776,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/forecast_reference.py",
+      "sha256": "73321e1d2023ec9ab3d1a460bacf1ed7bb6646b839748eac87b4c42cac046b36"
+    },
+    {
+      "bytes": 9004,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/meta.py",
+      "sha256": "c7804fe5765de3c6fbfedff63be406df8e7a77e55dabe94ce60112d81bb7f721"
+    },
+    {
+      "bytes": 15981,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/static_stream.py",
+      "sha256": "3458a83c5999c2ab5596adcbb394792e54b90861fa71129ede927fa210facbda"
+    },
+    {
+      "bytes": 15023,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/train.py",
+      "sha256": "0cef3a6b43dbd8baa493260834ac8b8e0227738898224d85e92d56d65ca221da"
+    },
+    {
+      "bytes": 4036,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_anticipation_20261104/utility.py",
+      "sha256": "3a378877eddf0f9a51a8827a92b3a111335f78286c4e6ff3d751ef25aa679d31"
+    },
+    {
+      "bytes": 22652,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_availability_counterfactual_20261103.py",
+      "sha256": "88782c5bc79c8b4659ae6e30f7e0ed4b0c479c8ebde46742c190c2cb02db0f90"
+    },
+    {
+      "bytes": 11009,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_event_tasks_20261102/context_pair.py",
+      "sha256": "2f31d7d8dd9e04c04d70f9d7e762ca05e375592270f5036a30c21b961d627f9b"
+    },
+    {
+      "bytes": 10685,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_event_tasks_20261102/data.py",
+      "sha256": "628c99c5a1c2c82fa48cff2295b5553a1e9f5fac19e615f93ec3493a91d61165"
+    },
+    {
+      "bytes": 21361,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_event_tasks_20261102/trial.py",
+      "sha256": "02ac8840b9b2c1ed368d4c24ff287be8ed9bcf3372bd5fe803c87701cea0c0b4"
+    },
+    {
+      "bytes": 3391,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_gate.py",
+      "sha256": "92b8f479f78b98d63aa89e40741ba441df4c406b8ba71998f27aa70a7c79551a"
+    },
+    {
+      "bytes": 8660,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_missing_diagnostics_20261103.py",
+      "sha256": "72e0ce7975a9e6266154f8dce78163421a5b15f7f8138dcc14a0e142d64b3c26"
+    },
+    {
+      "bytes": 78,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_task_memory_20261026/__init__.py",
+      "sha256": "f976c35ac404f86a1fda05eed92a1b7bf96f9c103a7e062477577ca46fb110d4"
+    },
+    {
+      "bytes": 1429,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_task_memory_20261026/checkpoint.py",
+      "sha256": "54070fdd22e221e1c89d4bd5abd529b6ec60ba181be63d00d835066f6b459bde"
+    },
+    {
+      "bytes": 3893,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/source_task_memory_20261026/learning.py",
+      "sha256": "05cfecb7a9ca7647796afa4f735d526e0b9bc3d63e9d1016bec2a3a308e375ee"
+    },
+    {
+      "bytes": 7458,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/stage_metrics.py",
+      "sha256": "cc6fc8e37c9c530a8b388ab73f239a6861c93b6825d8786b84349b66934bcd6d"
+    },
+    {
+      "bytes": 7353,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/static_threshold_diagnostic_20261104.py",
+      "sha256": "0863ab5ecbaf1250960e010563a50db98e6a3301415eb633d6ca0b7b72d53965"
+    },
+    {
+      "bytes": 10742,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/trajectory_memory_20261024/learning.py",
+      "sha256": "17a675af59fa7cac64cdcaba8fab6e4d9770d25436ca6fbe7e42fe7980b1090a"
+    },
+    {
+      "bytes": 10323,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/trajectory_memory_20261024/run.py",
+      "sha256": "2309780922d28efd31aaa20273e655cd6e1e8b6fbcf56c2d80e135a94b438d39"
+    },
+    {
+      "bytes": 1251,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/two_band_fast_20261110.py",
+      "sha256": "c5bfeb8f19a82bbe285375c28d9a16b29ce62196da3f490a09718d43048fa819"
+    },
+    {
+      "bytes": 74,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/warmstart_alignment_20261022/__init__.py",
+      "sha256": "101bb1a62709af0992942dff095a0b758d36a2cb88fa413eca221d508258be5d"
+    },
+    {
+      "bytes": 7934,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/warmstart_alignment_20261022/alignment.py",
+      "sha256": "7a62461a3b11349a1f4109d220a5982eaebea5252c8136fc5efe1da079a00798"
+    },
+    {
+      "bytes": 10410,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/warmstart_alignment_20261022/run.py",
+      "sha256": "32385a232da10ec2b5a85d04bc76ed260d499282aecc1c9cbac68f2d4837e3cf"
+    },
+    {
+      "bytes": 4338,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/warning_lead_metrics.py",
+      "sha256": "c971db92dc1c3d550cd77c6ff81ae25e15ec2a0c94fc93154b51cb6c6b9e5dd6"
+    },
+    {
+      "bytes": 76,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/window_history_diagnostic_20261101/__init__.py",
+      "sha256": "33f73d4e7dc723a0cebbd27ba31dae37d376c43d594618ebfeb99cd512b07c3d"
+    },
+    {
+      "bytes": 2173,
+      "path": "research/east360-online-adaptation/experiments/risk_aligned_online/window_history_diagnostic_20261101/core.py",
+      "sha256": "ea6a3c837703d828303df80665802fc988307c9cb897c1ee56732b02171e2676"
+    },
+    {
+      "bytes": 13207,
+      "path": "research/east360-online-adaptation/fit_layer0_arrival_motion_20261106.py",
+      "sha256": "1310861af3f18fe89c6312c2ac13e590dbd65f339c70f4b0a96b6781a0479589"
+    },
+    {
+      "bytes": 19856,
+      "path": "research/east360-online-adaptation/fit_output_trust_20261106.py",
+      "sha256": "546bfc4f879a38083bc7d4e7e2ab2622101d5beff00589d0c2729f0e22e0f623"
+    },
+    {
+      "bytes": 8814,
+      "path": "research/east360-online-adaptation/h25_arrived_gradient_20261106.py",
+      "sha256": "7c8576fccf42e42be2d41febc75b46ebaf8546657daa67f3bd0636570fed1b13"
+    },
+    {
+      "bytes": 10816,
+      "path": "research/east360-online-adaptation/h25_direction_geometry_20261106.py",
+      "sha256": "b47266a9d15f01adda1e35aca86daabae4a50f15c19c3b56972a3e77f269180a"
+    },
+    {
+      "bytes": 7275,
+      "path": "research/east360-online-adaptation/h25_increment_gradient_20261106.py",
+      "sha256": "a15651eaedac4a54869c4d8f055992a3a3e50fe0eef71e9b458a3b6e9a720684"
+    },
+    {
+      "bytes": 7722,
+      "path": "research/east360-online-adaptation/inspect_peak_contrast_first_alarm_20261106.py",
+      "sha256": "dd4f355993c6168b1149b37fd4181392d19d178bb4b92edb1e66162ff8539a53"
+    },
+    {
+      "bytes": 3356,
+      "path": "research/east360-online-adaptation/intergroup_phase_features_20261106.py",
+      "sha256": "95043ed12013b74bb68e14ab873c3115290c6ffd8fbebd7b6c6360d9039efe6e"
+    },
+    {
+      "bytes": 14797,
+      "path": "research/east360-online-adaptation/joint_lora_gate_features_20261104.py",
+      "sha256": "57ce0e1dfb4b32e8bd28107594e15194a6c08876ae0d578bf88c4afe4c7c251d"
+    },
+    {
+      "bytes": 16558,
+      "path": "research/east360-online-adaptation/joint_lora_gradient_probe_20261104.py",
+      "sha256": "14d450e8effebcee84c61f0b06fd8101bd09e9448dc9610e29621daede8dbd70"
+    },
+    {
+      "bytes": 23986,
+      "path": "research/east360-online-adaptation/joint_lora_hindsight_capacity_20261104.py",
+      "sha256": "0fba7baa7149bdbbe87ef4ac1d36c82ff4a17bc997638c208fd0b1d5e3954b7e"
+    },
+    {
+      "bytes": 9892,
+      "path": "research/east360-online-adaptation/latent_trajectory_adapt_20261105.py",
+      "sha256": "02e02e9579513d2ab99db9479710d818f05562db7146919500da53cc5f7c511b"
+    },
+    {
+      "bytes": 8852,
+      "path": "research/east360-online-adaptation/layer0_arrival_motion_20261106.py",
+      "sha256": "4632d4f3b2f8d19bb19d438893aa5de9430320ffbfcb260a269ec413cea0731b"
+    },
+    {
+      "bytes": 13465,
+      "path": "research/east360-online-adaptation/layer0_local_memory_20261105.py",
+      "sha256": "a8d9cebad928f6db2237f775090daa05212e55509bddc608faa65add4d19cae3"
+    },
+    {
+      "bytes": 6481,
+      "path": "research/east360-online-adaptation/layer0_query_protocol_20261105.py",
+      "sha256": "91f0260852d1d7444ee4b0669a4fa681c51a537987b14b3b8493f5bc4b451a56"
+    },
+    {
+      "bytes": 12136,
+      "path": "research/east360-online-adaptation/layer_interaction_replay_20261105.py",
+      "sha256": "3f0c970f59995edd44941a5bd1266d03c2c4cd8faf01f0f3d049c57b9f3c2dad"
+    },
+    {
+      "bytes": 15254,
+      "path": "research/east360-online-adaptation/local_affine_reach_20261105.py",
+      "sha256": "7bd2845e12f8fc7232e5d6303276676961ec257c27fbc1b88705fdb76e49feab"
+    },
+    {
+      "bytes": 3970,
+      "path": "research/east360-online-adaptation/motion_metric_kernel_20261107.py",
+      "sha256": "ef6f8b92b602a4ba3a484f2a7c0049e92690b48031449dc814adfa2331677842"
+    },
+    {
+      "bytes": 3974,
+      "path": "research/east360-online-adaptation/motion_metric_model_20261107.py",
+      "sha256": "f09a02b866a5e60fc9575159fb25206edc3a8dfee20116dcb2d71e5dbdb13bfa"
+    },
+    {
+      "bytes": 6494,
+      "path": "research/east360-online-adaptation/moving_peak_component_audit_20261105.py",
+      "sha256": "0c77fd51d2cac150ef5af56f8c2993f20699bb0e32fdc23300b87c5dc0d70180"
+    },
+    {
+      "bytes": 16576,
+      "path": "research/east360-online-adaptation/moving_peak_interaction_fit_20261105.py",
+      "sha256": "c89db429761b1085bec34d67fb928b7217eebf1c13e3521ff53714d01d9687a9"
+    },
+    {
+      "bytes": 18535,
+      "path": "research/east360-online-adaptation/moving_peak_replay_20261105.py",
+      "sha256": "3bba75fb058fdb128d53c8769c16096110d636e6a6aca94958ba4ebbcf6d7d5d"
+    },
+    {
+      "bytes": 5019,
+      "path": "research/east360-online-adaptation/output_trust_forward_20261106.py",
+      "sha256": "53fb50e0c1da7a5d59a6f0d6a3ef8ca0f0a9a6b5e0a078c871402b2721741e54"
+    },
+    {
+      "bytes": 13784,
+      "path": "research/east360-online-adaptation/output_trust_policy_20261106.py",
+      "sha256": "4eba8e11c81c2e28a7860d679c285410ab9f4a22a0aeee725b6147cbac1e9709"
+    },
+    {
+      "bytes": 4352,
+      "path": "research/east360-online-adaptation/output_trust_step_20261106.py",
+      "sha256": "6445558a584767c5490e055adf8924907456e40e5099489fe3bc47078b70fa28"
+    },
+    {
+      "bytes": 15314,
+      "path": "research/east360-online-adaptation/outputs/east360_fourier_confirmation_20261114_v1/executed.py",
+      "sha256": "1df62e54c0a4b23c6190dfa5addfa5b74db2ea1dbf3ca10ef88260480be9f66c"
+    },
+    {
+      "bytes": 4393,
+      "path": "research/east360-online-adaptation/outputs/east360_row5_70320/assemble_atlas.py",
+      "sha256": "0429eb84e7294f881877f43272262abe1c0994834f273b0fd25f34631339ff32"
+    },
+    {
+      "bytes": 11767,
+      "path": "research/east360-online-adaptation/outputs/east360_row5_70320/audit_360.py",
+      "sha256": "e05c0677525cbba5c4f58b9ebe2e76c7daf88d3a227241631b000f42dcec1060"
+    },
+    {
+      "bytes": 9233,
+      "path": "research/east360-online-adaptation/outputs/east360_row5_70320/extract_atlas.py",
+      "sha256": "c5d1791300a61c92d6a1452dbe94da54ed62036b488a4dc00e0f8e0e9d04aae2"
+    },
+    {
+      "bytes": 13149,
+      "path": "research/east360-online-adaptation/outputs/east360_row5_70320/extract_trace.py",
+      "sha256": "7debb5fabad86a8a5b225ae6198b671eabd65110ce43201ad0612b114ae9236a"
+    },
+    {
+      "bytes": 17335,
+      "path": "research/east360-online-adaptation/outputs/east360_row5_70320/plot_atlas.py",
+      "sha256": "29762f64bf2ccd2079d3f050de68d0656fd831d01bbd7451e32ec9399d56f953"
+    },
+    {
+      "bytes": 28089,
+      "path": "research/east360-online-adaptation/outputs/east360_row5_70320/plot_figures.py",
+      "sha256": "fb074b49536d815fc3e240bac4c4abbb967a45f6a8c17cadd160bb415ea56af4"
+    },
+    {
+      "bytes": 5275,
+      "path": "research/east360-online-adaptation/outputs/east360_technical_20261114/plot_two_shots.py",
+      "sha256": "aa9cbe5f4cc3fb8d855b8594b7ae4db90652155a2ff5bbb407a3089fc87c0211"
+    },
+    {
+      "bytes": 20635,
+      "path": "research/east360-online-adaptation/outputs/east360_time_fourier_20261113_v1/executed.py",
+      "sha256": "f5bdd2b443da57184867a7862900078385e3c09c21d3f5fcea2faccd848c7da5"
+    },
+    {
+      "bytes": 17620,
+      "path": "research/east360-online-adaptation/outputs/east360_two_prefix_coverage_20261114/script.py",
+      "sha256": "5fefa73b791e4cfa4f5c880815b0720130e21f7e49f30adcdc49adf36c6bd357"
+    },
+    {
+      "bytes": 3862,
+      "path": "research/east360-online-adaptation/paired_diagnostic_features_20261106.py",
+      "sha256": "52a81f95cd5b6209c2ac7207bdd5dba8f697b7737c6fc5dee3682f0e2ace8332"
+    },
+    {
+      "bytes": 6402,
+      "path": "research/east360-online-adaptation/paired_diagnostic_step_20261106.py",
+      "sha256": "34c87818a1e26bd662aa08b9dfb69762416630002cf8cdc9581134c383ff7efa"
+    },
+    {
+      "bytes": 10234,
+      "path": "research/east360-online-adaptation/patch_utility_fit_20261106.py",
+      "sha256": "f677490d701dc05b3fa8516f730b782e263c2b2468bc18095e03a93c4c39f691"
+    },
+    {
+      "bytes": 14451,
+      "path": "research/east360-online-adaptation/patch_utility_targets_20261106.py",
+      "sha256": "6f4735bf834e0c085c802a2e050f9c336618480c1f4e63046384c9353a0f17a2"
+    },
+    {
+      "bytes": 5137,
+      "path": "research/east360-online-adaptation/peak_contrast_forward_20261106.py",
+      "sha256": "1c45182b68b7f0ea0a6e9aa91b7ebf8ef7cfbd903058c90af75ae17d9416749f"
+    },
+    {
+      "bytes": 12396,
+      "path": "research/east360-online-adaptation/peak_contrast_match_20261106.py",
+      "sha256": "20a32fe75e32ef27fcf1f4c9fa69b4b45604704786982a34fc5e86e1c4606835"
+    },
+    {
+      "bytes": 3266,
+      "path": "research/east360-online-adaptation/peak_contrast_policy_20261106.py",
+      "sha256": "28f7f6c62c77da5e87ea05ea2dfef7cf4886097f9fce7d15bee042d64eb033a2"
+    },
+    {
+      "bytes": 21879,
+      "path": "research/east360-online-adaptation/peak_contrast_scores_20261106.py",
+      "sha256": "252fcd9d1c51cc83068db751311b5928dc99c7f60189253c9e566b30ef237823"
+    },
+    {
+      "bytes": 8932,
+      "path": "research/east360-online-adaptation/point_confirmation_20261105.py",
+      "sha256": "921721f6966d48eda22e69c29f51d5bbd4c421caf1c59b8b102e59bc563d6f1e"
+    },
+    {
+      "bytes": 12385,
+      "path": "research/east360-online-adaptation/probe_outputs/commissioning_write_delay_east360_20261112_v2/executed_probe.py",
+      "sha256": "e1c6cb02d10142cfed1d13144e5579e1dc67ec78fcce9d14ce73315751fb6bd2"
+    },
+    {
+      "bytes": 18035,
+      "path": "research/east360-online-adaptation/references/audit.py",
+      "sha256": "6573db0eeae6d9f75b11e01874e885f160cfab3b257424c97afec62243458917"
+    },
+    {
+      "bytes": 6852,
+      "path": "research/east360-online-adaptation/references/feature_affine.py",
+      "sha256": "a4491dac74dc4fec48bc73c0e0cf9ea099b019bcf62cb8a99410b3af953988ca"
+    },
+    {
+      "bytes": 12026,
+      "path": "research/east360-online-adaptation/run_adjacent_patch_capacity_20261106.py",
+      "sha256": "0f588f570452488efe38d01e6925b4da743b2cfa200c95e054004589e3426a3f"
+    },
+    {
+      "bytes": 17536,
+      "path": "research/east360-online-adaptation/run_adjacent_patch_intra_20261106.py",
+      "sha256": "45aa6d21ed2674cb8ef6d9a308be856dba4eae50e8f8558c08db292b429302a0"
+    },
+    {
+      "bytes": 11839,
+      "path": "research/east360-online-adaptation/run_alarm_order_attribution_20261106.py",
+      "sha256": "89a7769b71570c4325043fb92e6d5d61e8afdf9ad154bed96da7b0667da5b200"
+    },
+    {
+      "bytes": 14457,
+      "path": "research/east360-online-adaptation/run_deep_miss_history_20261106.py",
+      "sha256": "db2659b39b4e2e62a1b80d7446739f8eedc69b1f91c497ef190539c42fc0f2a4"
+    },
+    {
+      "bytes": 19231,
+      "path": "research/east360-online-adaptation/run_h25_direction_mechanism_20261106.py",
+      "sha256": "a4acf0df92d3dd53919c73e518e2f12dfb74bc897d5d7526509c5cd5c51a810d"
+    },
+    {
+      "bytes": 12712,
+      "path": "research/east360-online-adaptation/run_h25_increment_mechanism_20261106.py",
+      "sha256": "637ef69c4bb8c70ad2af8ea21bf31184036c7700f39b38b4940e64326d706255"
+    },
+    {
+      "bytes": 12289,
+      "path": "research/east360-online-adaptation/run_h25_late_capacity_20261106.py",
+      "sha256": "cfee7c4d93cec062289abff05c06f334abbd99929a180876b9eb36571ab13f76"
+    },
+    {
+      "bytes": 11523,
+      "path": "research/east360-online-adaptation/run_latent_trajectory_adapt_20261105.py",
+      "sha256": "5b803d10d739be6f0e2132f2a31503e6e80fbe8fdcbcabf3f78324cbb67370ff"
+    },
+    {
+      "bytes": 19173,
+      "path": "research/east360-online-adaptation/run_layer0_query_memory_20261105.py",
+      "sha256": "f21babf501fad9252edbed2d98bbf4e75b9eb7d94c41d4b53a143fc845b4dbed"
+    },
+    {
+      "bytes": 19189,
+      "path": "research/east360-online-adaptation/run_motion_metric_20261107.py",
+      "sha256": "efbe663163d730d6590d681d7f4ed41fd7daa68198cff4ba3df497604f7151a8"
+    },
+    {
+      "bytes": 13066,
+      "path": "research/east360-online-adaptation/run_output_trust_mix_capacity_20261106.py",
+      "sha256": "3972313e73fb2ccd9c39ebbb2f162d9c01237386a25c37c7237a5a6cb1227cd5"
+    },
+    {
+      "bytes": 12399,
+      "path": "research/east360-online-adaptation/run_output_trust_table_20261106.py",
+      "sha256": "d75470a5892727c1ec3f63a3222cab0b1487ee5d98e1e6a290b5db744e6fb5b9"
+    },
+    {
+      "bytes": 24637,
+      "path": "research/east360-online-adaptation/run_paired_diagnostic_update_20261106.py",
+      "sha256": "fd040f5429843eaa6f40a5a400d8d5a020b78ca5d90941bb145675f02e325e0d"
+    },
+    {
+      "bytes": 12855,
+      "path": "research/east360-online-adaptation/run_patch_utility_bank_20261106.py",
+      "sha256": "357a36956f524370f062195c039bef1fe066fc8d9910102f4270c93e1746a782"
+    },
+    {
+      "bytes": 12009,
+      "path": "research/east360-online-adaptation/run_patch_utility_intergroup_20261106.py",
+      "sha256": "7539738481f7a8e5a4c476178956ff0b97c189df46c5dab33e22050bd78d55bb"
+    },
+    {
+      "bytes": 12553,
+      "path": "research/east360-online-adaptation/run_patch_utility_multiview_20261106.py",
+      "sha256": "a0163e0c3a64e7b4009c1c308fe9d229c06d1d2cc3cdcbdf63a88af967821025"
+    },
+    {
+      "bytes": 7771,
+      "path": "research/east360-online-adaptation/run_patch_utility_pivotal_support_20261106.py",
+      "sha256": "0efa6dc0f45c2cbb48f5703217991979393559c973725fc9dd89e9b915a20b83"
+    },
+    {
+      "bytes": 15789,
+      "path": "research/east360-online-adaptation/run_patch_utility_selection_20261106.py",
+      "sha256": "94fd17eeae6994845be761cf3f6773ed5de795eb96cd5f3bdee73d6490958960"
+    },
+    {
+      "bytes": 11932,
+      "path": "research/east360-online-adaptation/run_patch_utility_shadow_response_20261106.py",
+      "sha256": "f19c24be0bc483b85c2e4a11c567822dc88914d1e7a86a2f99f7609fc6c3c810"
+    },
+    {
+      "bytes": 5692,
+      "path": "research/east360-online-adaptation/run_patch_utility_shadow_timing_20261106.py",
+      "sha256": "46ba271d2cfbf0694c3976533a2484d2028dbd43d75cb1ffc409c1d281e4da3e"
+    },
+    {
+      "bytes": 11043,
+      "path": "research/east360-online-adaptation/run_patch_utility_sparse_20261106.py",
+      "sha256": "2106b73a27a9d5046d99366a337b0f3450e76c8167712c2730c6436a0752da7b"
+    },
+    {
+      "bytes": 15807,
+      "path": "research/east360-online-adaptation/run_peak_contrast_capacity_20261106.py",
+      "sha256": "b03aa5db5a769dc55c7745b4a03764b21180afd0ebcebb4ad4d7eff5ebcab888"
+    },
+    {
+      "bytes": 9668,
+      "path": "research/east360-online-adaptation/run_peak_contrast_crossfit_20261106.py",
+      "sha256": "560686065ec6a3f9f8143cdc7169fbf552a5096ab0a5587c660d138d8c1041c3"
+    },
+    {
+      "bytes": 21188,
+      "path": "research/east360-online-adaptation/run_whole_block_update_20261106.py",
+      "sha256": "74a0ed3af709eedf6bef90793a9875e5f9ca2fabf8652b4926a6d23244e8390b"
+    },
+    {
+      "bytes": 11284,
+      "path": "research/east360-online-adaptation/tests/test_cold20_adapters_20261104.py",
+      "sha256": "a9b3c84eebbf54cc38e706bc9b913a58ccc4bc7ba8bb16b6f85efe1b03a0e24d"
+    },
+    {
+      "bytes": 6887,
+      "path": "research/east360-online-adaptation/tests/test_cold20_runner_20261104.py",
+      "sha256": "e71b020d003b81c8eed08f3b3f7d0b0a8fb8f837f70997c74fb2c3c8bf152b7f"
+    },
+    {
+      "bytes": 965,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_calibration_20261108.py",
+      "sha256": "b58f4c4607880221f6baf2ab896d1139f17c3fcc5d8e19c53068ea045b04391b"
+    },
+    {
+      "bytes": 5970,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_centered_feedback_20261112.py",
+      "sha256": "3d5cc92bb6b36963d83131ac66a1da44a59e071ace6b1047a274aff6885040da"
+    },
+    {
+      "bytes": 3324,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_discriminative_20261110.py",
+      "sha256": "2c6770f9a4f1d96b3debd77e845bf721467d1967cc019b6e82c644e99cae7bb2"
+    },
+    {
+      "bytes": 12355,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_dual_dynamics_20261110.py",
+      "sha256": "a5e55c89490102063b89527eef8ffaec3b5deade11d40ebaed6d07bf4c3fbec3"
+    },
+    {
+      "bytes": 8049,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_event_pairs_20261110.py",
+      "sha256": "d57bff50f3ab021f2884d1b25f0c8f88c3cd2052e93709e0457f5a3812993019"
+    },
+    {
+      "bytes": 2070,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_event_roughness_20261110.py",
+      "sha256": "c303adcdcf95ee39e80d1fbf732b06ae3e659f682f4b6811ac10ecc4994435f9"
+    },
+    {
+      "bytes": 2233,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_excursion_order_20261111.py",
+      "sha256": "41ea1cdf3bcc15ce28b6e3905eb4e24dd7c06b7f726fdaba233e6b3e08a34f75"
+    },
+    {
+      "bytes": 1132,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_field_scale_20261113.py",
+      "sha256": "728920f993dd5b1790f8e10af3e8a2741d38cd0a51778f135d114d04f117b1f9"
+    },
+    {
+      "bytes": 1196,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_field_teaching_20261113.py",
+      "sha256": "d81816296c8f695ee7ec3a1748004113fb881494ed252cfcf8d25e8f26b1faf2"
+    },
+    {
+      "bytes": 2453,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_first_feedback_20261112.py",
+      "sha256": "a1affda5bdcc4c16219b729f33a6938309969170fc81a2a81d5e90f4242a2b2b"
+    },
+    {
+      "bytes": 661,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_forecast_evidence_20261110.py",
+      "sha256": "56fddeda0ca27a17dc94365f6936d674133758ff89052bc6b8613a6c8b0542cf"
+    },
+    {
+      "bytes": 1126,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_frozen_extension_20261113.py",
+      "sha256": "d41b3e05b62c75a7943aaf5625cdd8373c4c04fe1498f1e4161930334499ef65"
+    },
+    {
+      "bytes": 4609,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_group_carry_20261112.py",
+      "sha256": "bffde44e604e5b98bad1d9178988626eea6b7760d5f0fb7c08b6aef524b6c111"
+    },
+    {
+      "bytes": 1231,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_hidden_background_20261113.py",
+      "sha256": "0d71355296def99895f830ef4590478334e9a4c742c43e12ba789df0f640a61c"
+    },
+    {
+      "bytes": 11491,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_innovation_fast_20261110.py",
+      "sha256": "c4bb6e11c35289cc65855c816af0efbb7985efecd520173b1108f66d59e1ba39"
+    },
+    {
+      "bytes": 3620,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_innovation_metric_20261112.py",
+      "sha256": "67055b305edc53c95a4c7dafc14d2aabf47c4241a515dc34dff2226d8d4afda7"
+    },
+    {
+      "bytes": 4047,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_intra_20261110.py",
+      "sha256": "bd9e65a8b9896403552c7791d0d5619e6bcdc7acdb2e910591c59856cf535d10"
+    },
+    {
+      "bytes": 12841,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_lag_data_20261110.py",
+      "sha256": "7e3ef43c0f1e6edd2203fedf25a2f297e4ff8010fb3b49a0906008997b8ad4b1"
+    },
+    {
+      "bytes": 3047,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_lag_guard_20261111.py",
+      "sha256": "b675436ba5928905c312a9f8bf31430b41c9dbcd238dcaa626f18e49d46cd617"
+    },
+    {
+      "bytes": 1337,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_lag_memory_20261111.py",
+      "sha256": "e8eb083bec47095076d79f2143d0d81f484b1c7b367f4226c01a49ab10762c45"
+    },
+    {
+      "bytes": 3468,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_lag_mixer_20261111.py",
+      "sha256": "0bdc77a560c913c5618031e09593a0e70d087b4e3b07389d15ea67c91f78e0f5"
+    },
+    {
+      "bytes": 1601,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_lag_prequential_20261111.py",
+      "sha256": "5d79e572260f7287600a7990f27cc3dfa2899ee6f1e0448c3d5aa0e757e1c996"
+    },
+    {
+      "bytes": 1601,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_lag_state_20261110.py",
+      "sha256": "cd61b74db1b37ae2f2ed52ae8724a569f46300946bb976f254e004ae5e45b111"
+    },
+    {
+      "bytes": 2543,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_lag_teacher_20261111.py",
+      "sha256": "a6dfc462bb744ab40edb114fc4a6011816538b4289af1da71e06162a75ceefbb"
+    },
+    {
+      "bytes": 12398,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_latent_dynamics_20261110.py",
+      "sha256": "cbe1d81a739182680b1a723f9c5f0c4f7dee06d3c986dd8a13fe240e1c129212"
+    },
+    {
+      "bytes": 2550,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_latent_rate_20261110.py",
+      "sha256": "06004f750c53ce67486d6146a53fe0098b20f8a1dbf4c6113ffaed2307dbd194"
+    },
+    {
+      "bytes": 881,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_parent_readout_20261113.py",
+      "sha256": "db5e10c52fb4b4a4c67dfc8ce0af0b8792e18f413318297114458ee1e9a3a250"
+    },
+    {
+      "bytes": 3119,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_phase_innovation_20261111.py",
+      "sha256": "dc355c0e6c2e1fac95ee964ddeb465b81059bd706f51a74a10e088e7933659ac"
+    },
+    {
+      "bytes": 12722,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_preq_source_probe_20261111.py",
+      "sha256": "97d6b9b8754336d5b9422b308861642365eb54a97139f0aa9149387378c7e5d3"
+    },
+    {
+      "bytes": 1943,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_query_strata_20261113.py",
+      "sha256": "b729401401b98e9c82e319df3bae2c3cacfbd4fc6e740572ded96b6bedd85eb8"
+    },
+    {
+      "bytes": 1583,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_radiation_reference_20261110.py",
+      "sha256": "300ff2dd439341c3d3b0bbe09a458b6b51f34a592050339a37419f6dbd076031"
+    },
+    {
+      "bytes": 608,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_receiver_reach_20261111.py",
+      "sha256": "4579afa1a87831584a8ba1ae0bf83f1622df5bedd9b304ad2b73384020828667"
+    },
+    {
+      "bytes": 13481,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_roughness_20261110.py",
+      "sha256": "5f9ff0040e12c5e33422a4b1cd3d22d2ebc4c9d6abf043454f1367339bd67eb7"
+    },
+    {
+      "bytes": 2475,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_safe_support_20261111.py",
+      "sha256": "dccfa78831ba2474cd1a24ee62fa193475df68b950505bd6677b2d871f2069bf"
+    },
+    {
+      "bytes": 1405,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_scale_envelope_20261110.py",
+      "sha256": "efa126310aade26504c6d2ac747a177eb06841d0ef411f5d7297e99dc580f1cb"
+    },
+    {
+      "bytes": 2945,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_shared_gain_20261111.py",
+      "sha256": "f994feb41d8228b9459f82980322480067f180aa86fdfea057340bfa14612e69"
+    },
+    {
+      "bytes": 1210,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_shared_variation_20261110.py",
+      "sha256": "8770d8658b8f95348593d87e06777e07e04a3ce56c50c5fe0c6536fa209a4fbf"
+    },
+    {
+      "bytes": 667,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_source_dynamics_20261110.py",
+      "sha256": "a75b2a2531ce0d73dba057bca67c3f94bb69e04cdfe4822afa5043714344065c"
+    },
+    {
+      "bytes": 991,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_source_order_probe_20261110.py",
+      "sha256": "a7b602f37aff8239a6e8bb5305183cf1c8d2c5298d6494826a0dcc95753b16f5"
+    },
+    {
+      "bytes": 2063,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_suppression_reach_20261112.py",
+      "sha256": "b61ad5a11d306b6bbf50e6cb73fe2818a90ca871da59ae0b0ef631e9a6246eca"
+    },
+    {
+      "bytes": 8138,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_surplus_feedback.py",
+      "sha256": "0135473fdd5396073a1ebf1df6f7973d3b724554e69f35735b78d04411ef753d"
+    },
+    {
+      "bytes": 13446,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_synchronized_roughness_20261110.py",
+      "sha256": "fb05f4836934351658cd05b5f460447e72c1766fce69bed24f7905660d0237d3"
+    },
+    {
+      "bytes": 2415,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_target_teacher_20261112.py",
+      "sha256": "632ced29ce88b92bae708842ec250fb6b1d3fd8caf7dff0ae93a72897ebdac50"
+    },
+    {
+      "bytes": 3613,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_transfer_20261108.py",
+      "sha256": "ac98815bb0f08c22f3e8861c6e59cab94b78c4c6ffa997b8c7a94b4616938b0b"
+    },
+    {
+      "bytes": 7792,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_transition_data_20261110.py",
+      "sha256": "b25fdf4480db878bd9f85bb5bc53d6e3fedf21778523708561ef0a4b14e262bf"
+    },
+    {
+      "bytes": 1922,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_transition_net_20261110.py",
+      "sha256": "abc9ac840402313bfe37d8849bec157f05c408046f5eebac0f0fd6d5324fc045"
+    },
+    {
+      "bytes": 1031,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_transition_recent_20261110.py",
+      "sha256": "8221d9da8728a75f6c7761f65e4fe0a749651ff59a40ebe5f1476b4a94f7479c"
+    },
+    {
+      "bytes": 401,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_transition_source_20261110.py",
+      "sha256": "444515e7fc9db9ee82302b02b3360c14df7e0f3a66ce510511dfb93daee87008"
+    },
+    {
+      "bytes": 1889,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_voltage_response_20261112.py",
+      "sha256": "e3792b3a172e6270381473efaf83c4a6049308b31f7288cb8ef0a4852f4dfa05"
+    },
+    {
+      "bytes": 2209,
+      "path": "research/east360-online-adaptation/tests/test_commissioning_write_delay_20261112.py",
+      "sha256": "e6d241b35302968acc728789ac810bab7d773aa3a74843e191bdb0549c48f099"
+    },
+    {
+      "bytes": 23337,
+      "path": "research/east360-online-adaptation/tests/test_context_vector_replay_full.py",
+      "sha256": "c89955a149a6e12b2965f2ac3f31f20284f5173833b1e8e9e1c67b5c8e810c24"
+    },
+    {
+      "bytes": 14409,
+      "path": "research/east360-online-adaptation/tests/test_context_vector_run_full.py",
+      "sha256": "64d6c92ea7f5d41ce13b2eb3fc071f31c869cb74c49c7673d2f909a52feaa002"
+    },
+    {
+      "bytes": 15060,
+      "path": "research/east360-online-adaptation/tests/test_context_vector_source_episodes.py",
+      "sha256": "edf0d61effe42e124821e304bb5db7d08dafac5041b9e2791e37ec2e4e4cbb77"
+    },
+    {
+      "bytes": 1614,
+      "path": "research/east360-online-adaptation/tests/test_current_order_routing_20261031.py",
+      "sha256": "9a510c69b7e0d242114e977704c1e6dd135e6ab193bc0d8a1fa595fb45af3031"
+    },
+    {
+      "bytes": 5475,
+      "path": "research/east360-online-adaptation/tests/test_direct_fast_memory_runner_20261104.py",
+      "sha256": "2d613e903bfc05f56d11a968c61574361c443e80a5edeb70a000cfd236fb1fa0"
+    },
+    {
+      "bytes": 24377,
+      "path": "research/east360-online-adaptation/tests/test_east_functional_audit_20261102.py",
+      "sha256": "7bae870e9aaba014cb5d41fc6646d7d95616f170088eb5c64e90c4d76fd69d32"
+    },
+    {
+      "bytes": 3532,
+      "path": "research/east360-online-adaptation/tests/test_east_functional_protection_20261102.py",
+      "sha256": "2685324ed98e54dd0df924fbd9ebfd59cb9b4da28fa900b7b83b13a92632c328"
+    },
+    {
+      "bytes": 11391,
+      "path": "research/east360-online-adaptation/tests/test_event_context_fit_20261102.py",
+      "sha256": "1a1de6f16e0933213e55ae5b4fb1939f6049d61155bcd225d064bd3255efebe3"
+    },
+    {
+      "bytes": 2619,
+      "path": "research/east360-online-adaptation/tests/test_event_context_hdf_authority_20261103.py",
+      "sha256": "df9ebce56ae59784b9d5c889e006f0a81a0375373284335e5d9558333e17d704"
+    },
+    {
+      "bytes": 1466,
+      "path": "research/east360-online-adaptation/tests/test_event_temporal_pairs_20261103.py",
+      "sha256": "cb840dfdabe9b6d10e7b1fc9e99c2d3d2b513f20e7ab1daf349466c193ff9452"
+    },
+    {
+      "bytes": 19305,
+      "path": "research/east360-online-adaptation/tests/test_forecast_reference_20261104.py",
+      "sha256": "cad6a06bc35b8626d6ae8ce23a2d6f7e1bb536f0a89f02d73a7c706fc7ba778c"
+    },
+    {
+      "bytes": 3288,
+      "path": "research/east360-online-adaptation/tests/test_hdf5_outcome_authority_20261103.py",
+      "sha256": "6524aadb11e6fe1576f5cff3439bc805b64b973a34d9a4d34baa49fa272a86e9"
+    },
+    {
+      "bytes": 5922,
+      "path": "research/east360-online-adaptation/tests/test_joint_lora_gate_features_20261104.py",
+      "sha256": "add8288104788718088cd19afe580ec652dc2535d9c27062b494d996c05b359f"
+    },
+    {
+      "bytes": 16406,
+      "path": "research/east360-online-adaptation/tests/test_joint_lora_model_20261104.py",
+      "sha256": "146f7de65b0057836c70555597cad34a034655af3528a157a2a897f334a8623e"
+    },
+    {
+      "bytes": 4146,
+      "path": "research/east360-online-adaptation/tests/test_joint_lora_runner_20261104.py",
+      "sha256": "51674fa7ae8eb516b34a96c2a198e0c51d7fb221f4df0e35369413ee7b7492b8"
+    },
+    {
+      "bytes": 15594,
+      "path": "research/east360-online-adaptation/tests/test_joint_lora_timeline_20261104.py",
+      "sha256": "f7d4be3abaa3f7ae7a023573b783c7e27e7450f7eaffde4d3a62dda022db9211"
+    },
+    {
+      "bytes": 3773,
+      "path": "research/east360-online-adaptation/tests/test_joint_lora_training_20261104.py",
+      "sha256": "51c79d6e75505814cf8f25027e5640246d222c199e6dd3a30232b35cebaad8c3"
+    },
+    {
+      "bytes": 10157,
+      "path": "research/east360-online-adaptation/tests/test_mask_repair_east_evaluation_20261104.py",
+      "sha256": "3ceef7af74379696899f7e65db4e96a32eebb0e2846efc873bb0beea204954ce"
+    },
+    {
+      "bytes": 4518,
+      "path": "research/east360-online-adaptation/tests/test_mask_repair_intra_20261104.py",
+      "sha256": "ac9b30d57339b9a68e2400a4da9b1e719d8c94c27cebcb49015a11a5efca1142"
+    },
+    {
+      "bytes": 4100,
+      "path": "research/east360-online-adaptation/tests/test_mask_repair_training_20261104.py",
+      "sha256": "a1705ac625aa5378d23e6c4b259058d321874cdbf9224e3fe7bc17c8d8ba0c65"
+    },
+    {
+      "bytes": 13909,
+      "path": "research/east360-online-adaptation/tests/test_mask_separated_compatibility_20261104.py",
+      "sha256": "ddeb25c31a6ea5acb7f9691b06cfe8aa49ee0a9024bafb354b9c7573365ada45"
+    },
+    {
+      "bytes": 13512,
+      "path": "research/east360-online-adaptation/tests/test_native_token_probe_20261104.py",
+      "sha256": "0f79d7a7f64328e16bde32c0ace84150345642375383f7e8e0d3b83c312312fc"
+    },
+    {
+      "bytes": 22770,
+      "path": "research/east360-online-adaptation/tests/test_operational_transport_stream.py",
+      "sha256": "b74567dcb469d5f718213cf96e0d83a63cd23c7eee99c57d978c783a048a575b"
+    },
+    {
+      "bytes": 10518,
+      "path": "research/east360-online-adaptation/tests/test_paired_motion_20261110.py",
+      "sha256": "d521f3e472025aa44024419d5851ee085513b47abdf6f37b35079300cbf09724"
+    },
+    {
+      "bytes": 4247,
+      "path": "research/east360-online-adaptation/tests/test_shadow_commit_runner_20261104.py",
+      "sha256": "e57e74bd568fc88e2265302609ee49a004fa3e11c19dd0b53130e19dcb604bc8"
+    },
+    {
+      "bytes": 14610,
+      "path": "research/east360-online-adaptation/tests/test_source_anticipation_meta_20261104.py",
+      "sha256": "e563e75d6404edc47553ea6bda78c961503d6645b924624c8c238e19bbbd9451"
+    },
+    {
+      "bytes": 18920,
+      "path": "research/east360-online-adaptation/tests/test_source_availability_counterfactual_20261103.py",
+      "sha256": "5c4120af1e8736c65327a8fe202a293b4007f7a2c736c869918c473897c211d5"
+    },
+    {
+      "bytes": 11347,
+      "path": "research/east360-online-adaptation/tests/test_source_event_context_pair_20261102.py",
+      "sha256": "e23a56c907927f321a844d37d4dd0af218d8dcabeea1ddf8d81e0691c2fb07a3"
+    },
+    {
+      "bytes": 11387,
+      "path": "research/east360-online-adaptation/tests/test_source_event_tasks_data_20261102.py",
+      "sha256": "2e1361f42e85359696ee8a5b3fd537bbee44ce57637192dd127fa37fc2c5a217"
+    },
+    {
+      "bytes": 18949,
+      "path": "research/east360-online-adaptation/tests/test_source_forecast_fidelity_20261104.py",
+      "sha256": "91e1fbde1bb85663f904ae2d1ceb08a167242d9b0fdd333a31e7c111e12ea1b3"
+    },
+    {
+      "bytes": 14090,
+      "path": "research/east360-online-adaptation/tests/test_source_mask_repair_20261104.py",
+      "sha256": "f0549bc9ecae0f03ad3c6f87a525ea98e361eb330d120c333d612949487c1c71"
+    },
+    {
+      "bytes": 1393,
+      "path": "research/east360-online-adaptation/tests/test_source_missing_diagnostics_20261103.py",
+      "sha256": "2bf8eb7a5ed56253b6286ff7a2e622fe5840609a009a4c88056f49ee89e82d42"
+    },
+    {
+      "bytes": 2333,
+      "path": "research/east360-online-adaptation/tests/test_source_static_stream_20261104.py",
+      "sha256": "9b8038e19fa675299e481a09d43b725cce1d2f0f715497096fc227d86ab4d2f9"
+    },
+    {
+      "bytes": 14656,
+      "path": "research/east360-online-adaptation/tests/test_source_update_utility_20261104.py",
+      "sha256": "d327c7e05e6f00af53a170ef4c60bf7bbc866926d9d57e67558eeb7fe362a77c"
+    },
+    {
+      "bytes": 2006,
+      "path": "research/east360-online-adaptation/tests/test_static_threshold_diagnostic_20261104.py",
+      "sha256": "602dc532a93eec0d66b7bf3cd75179c08aa88d488ad26c42c0609ab239e68254"
+    },
+    {
+      "bytes": 6927,
+      "path": "research/east360-online-adaptation/tests/test_stratified_current_order_20261031.py",
+      "sha256": "dfdaebe49a4c60e8531c2e69cb53c5c7e2b3f19acb9586f5214b6b5309a76b0d"
+    },
+    {
+      "bytes": 7246,
+      "path": "research/east360-online-adaptation/tests/test_two_band_fast_20261110.py",
+      "sha256": "20bbd070ef9fa914ecf941636f422ab0d04915dc3b38292e3e25fe449f7d93f1"
+    },
+    {
+      "bytes": 5589,
+      "path": "research/east360-online-adaptation/trajectory_policy_20261105.py",
+      "sha256": "bcdd880413d3898b9291777b4385b4c42196410e051d05090b213462c15f6e89"
+    },
+    {
+      "bytes": 21775,
+      "path": "research/east360-online-adaptation/trajectory_replay_20261105.py",
+      "sha256": "c8d43d9d0b6ab6b095bda7e43d3100caf538d6d31fbbe8ef8923df9b9b1b9d83"
+    },
+    {
+      "bytes": 6125,
+      "path": "research/east360-online-adaptation/trajectory_teaching_loss_20261105.py",
+      "sha256": "8b5681936aad4e018a26339d8745e3ebafa30f198c2ac875fc3305b8276ea8b7"
+    },
+    {
+      "bytes": 6309,
+      "path": "research/east360-online-adaptation/transfer_review/current_drop_check.py",
+      "sha256": "6e00b99e17e36a4143af50dfc988e7789243adc3ebccba27db95db8065098c1a"
+    },
+    {
+      "bytes": 7160,
+      "path": "research/east360-online-adaptation/transfer_review/current_path.py",
+      "sha256": "eef20c31bc6bb0b43d2ab28e7d69dc6101b27b7fe938eff05274d6a2bd818607"
+    },
+    {
+      "bytes": 13000,
+      "path": "research/east360-online-adaptation/transfer_review/intershot360.py",
+      "sha256": "7df23e7f3e88e12f5902bda9fcc791631c336e886a56f5da3e136fbf754b820b"
+    },
+    {
+      "bytes": 14260,
+      "path": "research/east360-online-adaptation/transfer_review/outcome_credit.py",
+      "sha256": "b05c736f44f2ad88068f48daf7df9e8a5fa00b4452680467a3cb9c85d3d10789"
+    },
+    {
+      "bytes": 18251,
+      "path": "research/east360-online-adaptation/transfer_review/paired_forensics.py",
+      "sha256": "ec37e68a05631a06f5a9612b23b8a35ef4b8f77fb894f39d0a53795f3ce8e7af"
+    },
+    {
+      "bytes": 9579,
+      "path": "research/east360-online-adaptation/transfer_review/paired_replay.py",
+      "sha256": "9640299c6abefeae0578ac26a8127a058df5fd69bb8e8e8cea9b4dc28750f993"
+    },
+    {
+      "bytes": 6723,
+      "path": "research/east360-online-adaptation/transfer_review/shot_memory.py",
+      "sha256": "a0c16b25a1183922ba8b2f20435100d58baa4deb55fe9d9e963d73e06acf4fb4"
+    },
+    {
+      "bytes": 13168,
+      "path": "research/east360-online-adaptation/transfer_review/temporal_depth.py",
+      "sha256": "9561a4fab18010301a55658c2ba290f1c69166100812da7f56d79619ecdf5fab"
+    },
+    {
+      "bytes": 12940,
+      "path": "research/east360-online-adaptation/transfer_review/temporal_neighbors.py",
+      "sha256": "ecd5456a828e6a5ce36e3446fc69df861931e45a8a4451bba086784c8bc9d48c"
+    },
+    {
+      "bytes": 4847,
+      "path": "research/east360-online-adaptation/transfer_review/temporal_parent_check.py",
+      "sha256": "ea4574d4dc50045fbafec06fba06287e866860fbb3e240d4e233701dc2d93d9b"
+    },
+    {
+      "bytes": 5815,
+      "path": "research/east360-online-adaptation/transfer_review/temporal_release.py",
+      "sha256": "b57c4fd99385d78d9cf2c410ff504fbf22cfe5981bfcca68fcff9b8665ef6c2d"
+    },
+    {
+      "bytes": 5010,
+      "path": "research/east360-online-adaptation/transfer_review/temporal_verify.py",
+      "sha256": "f18dca2dbbec24a6bbb9ae4d92dfb2c45bbc08e3cb4950b611f3a428d4b4c168"
+    },
+    {
+      "bytes": 11171,
+      "path": "research/east360-online-adaptation/verify_adjacent_patch_intra_20261106.py",
+      "sha256": "f36f511b4fb11c40419f66805a44a8e47dca71aacc57abf57e6d6b055c1f6fab"
+    },
+    {
+      "bytes": 18777,
+      "path": "research/east360-online-adaptation/verify_confirmation_raw_replay_20261105.py",
+      "sha256": "40542cd278951b6e1ebfebd283371ba1ed374b3fb59b8ebbb6b5d722a768a8f3"
+    },
+    {
+      "bytes": 10842,
+      "path": "research/east360-online-adaptation/verify_patch_utility_crossing_result_20261106.py",
+      "sha256": "b13239279192208a56225d26455af4c96c84d157b8377a03542055630c320130"
+    },
+    {
+      "bytes": 6353,
+      "path": "research/east360-online-adaptation/verify_patch_utility_crossing_truth_20261106.py",
+      "sha256": "c3df7f6bd84e043e318ea773b526aeb494d555b91eba6d6f5b506d79eae782f0"
+    },
+    {
+      "bytes": 7843,
+      "path": "research/east360-online-adaptation/verify_patch_utility_landmark_state_20261106.py",
+      "sha256": "2d177f13b3c96f0eb5737b26fd3842c707f5eaf3647977fcf48cb46fb16d2079"
+    },
+    {
+      "bytes": 26010,
+      "path": "research/east360-online-adaptation/verify_patch_utility_selection_20261106.py",
+      "sha256": "c1f13da6393a5561639a6dff97b7835a80ebd5cf363d31ac05182611a7a2cc04"
+    },
+    {
+      "bytes": 6053,
+      "path": "research/east360-online-adaptation/verify_patch_utility_shadow_effect_20261106.py",
+      "sha256": "1d67c91e08ccef0fcbaaaabfd72ad87806b05d63ff163f705a95ac88848cdafa"
+    },
+    {
+      "bytes": 16778,
+      "path": "research/east360-online-adaptation/verify_peak_contrast_capacity_20261106.py",
+      "sha256": "3fa1d585b5c8d4d66311179cd7415aeaa0be5ad5d2bc4cc3a5c4f7671a891b76"
+    },
+    {
+      "bytes": 6287,
+      "path": "research/east360-online-adaptation/verify_point_attribution_20261105.py",
+      "sha256": "ee7ffeea9904a950020cb6fda30bd22420314e1b7bab093b04c2ddb496d39b7e"
+    },
+    {
+      "bytes": 13078,
+      "path": "research/east360-online-adaptation/verify_trajectory_replay_20261105.py",
+      "sha256": "8df2dba5ecf42dd0de9b5e5ac32849a7a0a4b9633f03c02db709044390255402"
+    },
+    {
+      "bytes": 7689,
+      "path": "research/east360-online-adaptation/whole_block_loss_20261106.py",
+      "sha256": "d2b895cd49da2a6afedb99cc4f1f11ef702a93b39e37ecdc21fcc93fe7e27d6f"
+    },
+    {
+      "bytes": 4661,
+      "path": "research/east360-online-adaptation/whole_block_update_20261106.py",
+      "sha256": "11fd8179590138edf0fbecaa0997bd36f4ed4148b5ca9e5ae669595c5c645680"
+    },
+    {
+      "bytes": 663,
+      "path": "results/current_mainline_20260831/east_v3c/seed131/shot_list/plot_AdvancedTime_EAST_hist.py",
+      "sha256": "21bbeca0a7629a8bda0510ef61c59685c145d613ac870751d1d68b56d937ce3b"
+    },
+    {
+      "bytes": 663,
+      "path": "results/current_mainline_20260831/east_v3c/seed133/shot_list/plot_AdvancedTime_EAST_hist.py",
+      "sha256": "21bbeca0a7629a8bda0510ef61c59685c145d613ac870751d1d68b56d937ce3b"
+    },
+    {
+      "bytes": 663,
+      "path": "results/current_mainline_20260831/east_v3c/seed137/shot_list/plot_AdvancedTime_EAST_hist.py",
+      "sha256": "21bbeca0a7629a8bda0510ef61c59685c145d613ac870751d1d68b56d937ce3b"
+    },
+    {
+      "bytes": 3415,
+      "path": "tests/experiments/test_adv25_decision_audit.py",
+      "sha256": "a36ec7690bea4b6eb41158add60a1d2ce2119d1eecac8733022c5c898bf270ca"
+    },
+    {
+      "bytes": 8321,
+      "path": "tests/experiments/test_advanced25_chain_contract.py",
+      "sha256": "e69a4e8afea8d1837f338e045bcef044a3fc8a2d86963a45f3473e438ce3c655"
+    },
+    {
       "bytes": 14144,
       "path": "tests/experiments/test_archived_parent_replay_and_random_baseline.py",
       "sha256": "2ef77dd244a6430cb8900989484586bf147a59e2f38c1a7e175ec64383600d97"
+    },
+    {
+      "bytes": 3206,
+      "path": "tests/experiments/test_current_mainline_audit.py",
+      "sha256": "dd52aaf6dc1726151c26efc29213ed5f09de17793adff3fa19d81b27d934565f"
     },
     {
       "bytes": 3958,
@@ -430,6 +4305,21 @@
       "sha256": "2e4278ceb7f54dc8d0d7880719828308aa0dbf8581516c4971da49838c72e52c"
     },
     {
+      "bytes": 5397,
+      "path": "tests/experiments/test_jtext_advanced_label_contract.py",
+      "sha256": "49a52c7f30c024e8202315f8781fe58574f72b0a75882685de9cad134cb803cf"
+    },
+    {
+      "bytes": 5115,
+      "path": "tests/experiments/test_jtext_episodic_adapter.py",
+      "sha256": "cd0648f6a8cf659c31ff08bdcfad0748401a99108062c20a6346eee1c2cb2c12"
+    },
+    {
+      "bytes": 2582,
+      "path": "tests/experiments/test_jtext_query_policy.py",
+      "sha256": "11958dd9916a3dc7b08c4bbc36e00e8064858a617ffa5aed7780e2af70d5a346"
+    },
+    {
       "bytes": 6560,
       "path": "tests/experiments/test_jtext_source_baseline.py",
       "sha256": "b5ec9b736431b832a2a208cdf2fd20f037d3a1777887ed39b3a1d06a9b774e9e"
@@ -443,6 +4333,16 @@
       "bytes": 4850,
       "path": "tests/experiments/test_jtext_source_transformer_inheritance.py",
       "sha256": "6778c254484856cbd52a13019967784836d14da95d3820967ae3e873676b6e4e"
+    },
+    {
+      "bytes": 1257,
+      "path": "tests/experiments/test_mainline_paths.py",
+      "sha256": "289ea1824899e550a0c9d65e45ed108cf1b4915fb6d048c4195b45f6448c0fd0"
+    },
+    {
+      "bytes": 1329,
+      "path": "tests/experiments/test_mainline_receipt.py",
+      "sha256": "01bd82b88d4f751bfd2b877504817a8d4f4b7d851683d63ff395f37fdec0edbf"
     },
     {
       "bytes": 1258,
@@ -463,6 +4363,11 @@
       "bytes": 14524,
       "path": "tests/experiments/test_online_episode_value_v3.py",
       "sha256": "1e58324f2738aa26a520885ed987951b0b056e2d7c99f32b850623a623eadae6"
+    },
+    {
+      "bytes": 5886,
+      "path": "tests/experiments/test_online_physics_attribution_audit.py",
+      "sha256": "a6009fb34da5fe81102cabcd9d274ad4358a2ddfafae912ac660603a396a1e7a"
     },
     {
       "bytes": 6542,
@@ -490,6 +4395,11 @@
       "sha256": "04bf2ff728e0619907dc2464da61929581612f5bb43bbd9fa0b10e9d60c2ce89"
     },
     {
+      "bytes": 715,
+      "path": "tests/experiments/test_rebuilt_hdf5_authority.py",
+      "sha256": "d510e06976cbee700dca96ac2460073179674cded08f7aacf847b5228338253c"
+    },
+    {
       "bytes": 4051,
       "path": "tests/experiments/test_reverse_online_value.py",
       "sha256": "1f9f58a9017bff111869f35efe58ecc0158237fa5050a3868e1135fd1c1b5e87"
@@ -500,9 +4410,9 @@
       "sha256": "42f30a2b7e0b307d5f49ebfafc5c53f8b72518001af43c4131b6b0a8c760ccc4"
     },
     {
-      "bytes": 33464,
+      "bytes": 21006,
       "path": "tests/experiments/test_two_timescale_online_adapter.py",
-      "sha256": "79196d28a530984a1e6f77e46a1aea33d62e3cfa038d619f72586578cfc7a3a2"
+      "sha256": "368f08c574d94e6290324a6e4cb7a01ce3aeffdce8cd305bec74c1ac75ea78a8"
     },
     {
       "bytes": 34027,
@@ -513,6 +4423,16 @@
       "bytes": 13676,
       "path": "tests/experiments/test_unified_online_value.py",
       "sha256": "84f1d0777ac9bc66c5727ee2b8c60d2c9afa93fe92fec9c98d19ae7ee729e10a"
+    },
+    {
+      "bytes": 2727,
+      "path": "tests/experiments/test_v3c_target_sampler.py",
+      "sha256": "2c2690ab825e38c50ce7a15d641f9cfb831d2fd24ea364dbf9117fa2a491a64f"
+    },
+    {
+      "bytes": 1465,
+      "path": "tests/experiments/test_validate_fpr_episode_v3.py",
+      "sha256": "561d72d7dca0528343c29b37a264506ec77ffc06519238754082e46e46a6873e"
     },
     {
       "bytes": 12607,
@@ -528,6 +4448,36 @@
       "bytes": 82526,
       "path": "uv.lock",
       "sha256": "307b7df188e60170f50f28245fce198b7937eb10c0afb5f07300871bd5aeb130"
+    },
+    {
+      "bytes": 754,
+      "path": "zero_cold_start/__init__.py",
+      "sha256": "2376109587c60f96948b1e4b58fce719fb02088291ac078557dd70d9db22a556"
+    },
+    {
+      "bytes": 14073,
+      "path": "zero_cold_start/backbone.py",
+      "sha256": "94b14727e1c179630b32e100ce5248229ce3ffdb81970094f2c3bc9824ea7674"
+    },
+    {
+      "bytes": 8621,
+      "path": "zero_cold_start/data.py",
+      "sha256": "fca4f55951c0de2787718fccc268a48924e3222cba42ec0daef7d873aafa2445"
+    },
+    {
+      "bytes": 29482,
+      "path": "zero_cold_start/engine.py",
+      "sha256": "c0dd605e8ed9eef72cd48719c5f2660182d489899d1f69e105d6dd890326911f"
+    },
+    {
+      "bytes": 12385,
+      "path": "zero_cold_start/experiments.py",
+      "sha256": "248d1263d51a63480a8ada9e524c6552951e5170c3469cd22a7f38dd50d7de9b"
+    },
+    {
+      "bytes": 6617,
+      "path": "zero_cold_start/metrics.py",
+      "sha256": "bb259c307911077157b00d964e55c3a0abd471fe323c5bacb2ea89c0b46e3243"
     }
   ]
 }
