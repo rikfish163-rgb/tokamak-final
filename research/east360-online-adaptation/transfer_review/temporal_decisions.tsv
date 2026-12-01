@@ -6,3 +6,10 @@ ts	phase	decision	why	evidence	result
 2026-11-27T04:52:18Z	verify	按HDF5结局独立复算三次GPU回放首报、训练供体及校准隔离	拒绝用事后工作点替代每炮实发结果	temporal_verify.py	25380 branch-shot firsts verified
 2026-11-27T04:59:00Z	attribution	单列原父输入H历史平均偏移的两个已发工作点	近炮136/32、等权136/34都多救79649；不能混成深层或实际H权重的收益	temporal_parent_check.json	weak scalar candidate; no deep replacement
 2026-11-27T05:04:07Z	repeat	主实验、原父输入复核各从新进程重跑一次，逐字节相同	对照差值小，用相同种子重启检查数值稳定性；不冒充新炮验证	temporal_runtime.json	byte-identical including first alarms and hashes
+2026-11-27T09:16:55Z	preregister	三席共识后锁定 anchored_block.md：阈值锚定+独立父锚保护+共享真实错峰池+2x2首点门控与代理匹配	消除保护稀释、自身错峰分叉、学习率不公平、门控混杂和电流下降误述	anchored_block.md	locked before code and GPU run
+2026-11-27T09:17:26Z	preregister	三席共识后锁定 anchored_block.md：阈值锚定+独立父锚保护+共享真实错峰池+2x2首点门控与代理匹配	消除保护稀释、自身错峰分叉、学习率不公平、门控混杂和电流下降误述	anchored_block.md	locked before code and GPU run
+2026-11-27T09:28:03Z	result	Round 1 anchored_block 实测完成并独立复核：主候选 H_B2 138/41 失败，次要 H_B2_old_gated 138/34，H_B2_age_ungated 140/37(ph 139/132/119)	定位正向权重过载+深漏报无界梯度导致+1 logit漂移；提交三席复盘并审定单次 Round 2 对称归因修复	anchored_block.json	byte-identical sha 44f0d2c6; primary failed
+2026-11-27T09:33:19Z	lock	三席共识锁定单次 Round 2 探索方案（anchored_block_r2.md）	保留 Round 1 失败记录；锁定 2*sigmoid + 1.5*sp2 + 0.5*sp2 目标、无门控 age_only(主) 与 regime_old(次) 双独立池对称五臂阶梯与全量导数/账本检查	anchored_block_r2.md	three-seat consensus; single exploratory run
+2026-11-27T09:41:32Z	result	Round 2 anchored_block_r2 实测并独立复核完成：正漂移消除但总及时未超父 135，主候选 age_only H_B2 134/31，H_B1 134/27，次级 regime_old H_B2 135/29	按约定停止该损失微调补考；固定父输入+冻结E下开放单个时序块能压误报/提严预算排序(ph15/10)，但未实现 FP<=35 下总及时净增与单调收敛	anchored_block_r2.json	byte-identical sha 4692e8c6; stop loss tuning
+2026-11-28T15:10:00Z	result	两路定义核查与7臂多特征递增预算回放（K=3,5,11）实测及独立核验完成：主候选 multi5 133/29(近窗118)未通过，敏感性 multi11 136/30(近窗120,含5.01s超早60999)亦未过近窗>=121	上游公式/单位/极性仍未认证，本次仅验文件坐标统计先验；叠加dx_a可清早期饱和并降前20炮FP(4->2)，但中后段(91-360)与父趋同，保留原父135/31不晋级	multifeature_prior_replay.json	verified 2520+720 HDF5 decisions; retain parent
+2026-11-29T05:17:11Z	coverage	在原23路上核对固定迟漏与实际误报见证，只得到2对、1个有训练支持的向前块	45迟漏31误报均有足长窗口；59条工况合格边仅3条满足父分差且一条复用同炮，未达到两块准入	online23_evidence.json	no readout or update; retain parent
