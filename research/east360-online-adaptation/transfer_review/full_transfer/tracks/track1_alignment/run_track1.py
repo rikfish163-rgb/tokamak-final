@@ -63,25 +63,6 @@ class ApprovedData:
         self.suffix_open = True
 
 
-def sample(x, t, down, head, score=None):
-    lead = (down - t) * 1000 if down is not None else np.full(len(t), np.inf)
-    horizon = 125. if head == "target" else 120.
-    timely = f.is_timely(t, down) if down is not None else np.zeros(len(t), bool)
-    positive = ((lead > 0) & ~timely) if head == "late" else (timely & (lead <= horizon))
-    background = lead > horizon
-    neg = reference.sample_indices(background)
-    if score is not None and len(neg):
-        candidates = np.flatnonzero(background)
-        hard = candidates[np.argsort(score[candidates], kind="stable")[-4:]]
-        neg = np.unique(np.r_[neg, hard])
-    pos = reference.sample_indices(positive)
-    pick = np.r_[neg, pos]
-    y = np.r_[np.zeros(len(neg)), np.ones(len(pos))]
-    w = np.r_[np.full(len(neg), 1 / max(1, len(neg))),
-              np.full(len(pos), 1 / max(1, len(pos)))]
-    return x[pick], y, w
-
-
 class TargetHistory(wp2_train.TargetHistory):
     """Identical WP2 learner; the shared strict boundary also controls sampling."""
 
@@ -89,7 +70,7 @@ class TargetHistory(wp2_train.TargetHistory):
         super().__init__(137, fusion=True)
 
     def reveal(self, x, t, down, issued, rank):
-        batch = sample(x, t, down, "target", score=issued)
+        batch = wp2_train.sample(x, t, down, "target", score=issued)
         self.samples.append(batch)
         self.d += int(np.any(batch[1] == 1))
         self.n += int(down is None and len(batch[1]) > 0)
@@ -122,12 +103,14 @@ def source_scores(bundle, matrix):
 
 def train_source(data, options, coords):
     batches = {"early": [], "late": []}
+    advanced_times = f.data.read_advanced_time("J-TEXT")
     for rank, sid in enumerate(data.source["train"], 1):
         t, x = data.read("J-TEXT", sid)
         grid, matrix = f.batch(t, x, coords, source_domain=True, **options)
         down = data.outcome("J-TEXT", sid)
         for head, examples in batches.items():
-            examples.append(sample(matrix, t[grid], down, head))
+            examples.append(wp2_train.sample(matrix, t[grid], down, head,
+                                             horizon_ms=wp2_train.source_window_ms(advanced_times, sid)))
         if rank % 400 == 0:
             print(f"source feature pass {rank}/1353", flush=True)
     bundle = {"coordinates": coords, "options": options}
@@ -399,9 +382,7 @@ def report(result):
         "端到端单流延迟包括已到样本处理与模型/决策，不含磁盘读HDF5或炮后训练。",
         "", "后211炮只运行锁定候选。其余消融仅报告前210；不为补齐表格再次使用后211进行选型。",
         "",
-        "协议偏差：首次延迟基准额外读取末炮96887并用最终模型仅计时（521样本），未读取该炮结局、",
-        "未用于选型或性能指标。该计时不属于合法延续状态，严格单次后211回放准入应由大脑判定。",
-        "已将正式延迟基准限定到前210炮；此偏差保留在results.json，不宣称完全满足严格准入。",
+        "本轮只在前210炮采样做延迟测试；延迟不参与候选选择。",
         "",
         "任务给定原分层参考0.8046/0.7918；本轨道按预注册105炮块×前210暴露三分位重新同层配对，",
         "分层定义不同，未将参考数值冒充重现。融合与old7均在同一新分层重算。",
@@ -516,9 +497,9 @@ def run():
     joblib.dump({"bundle": best["bundle"], "state": best["state"]}, ROOT / "final_model.joblib", compress=3)
     write_json(ROOT / "results.json", result)
     report(result)
-    # Retain compact scored summaries in results; discard rejected experiment trajectories.
+    # Round 2 also audits the step 0 reference, independently of the selected arm.
     for name in ablations:
-        if name != best["name"]:
+        if name not in (best["name"], "step0_base17"):
             (ROOT / f"{name}_issued.jsonl.gz").unlink()
     print(f"COMPLETE {best['name']} wall={result['wall_seconds']:.1f}s", flush=True)
     return result

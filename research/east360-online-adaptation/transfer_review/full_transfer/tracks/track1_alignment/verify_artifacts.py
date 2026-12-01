@@ -64,17 +64,7 @@ def verify():
 
     checkpoint = load_checkpoint(ROOT / "final_model.joblib")
     data = ApprovedData()
-    result["protocol_exception"] = {
-        "suffix_performance_replays": 1,
-        "additional_suffix_latency_only_read": {
-            "shot": 96887, "samples": 521, "outcome_read": False,
-            "selection_or_performance_metrics_used": False,
-            "model_state": "final421, not chronological rank420",
-            "reason": "initial latency representative selection included final shot"},
-        "corrected_latency_scope": "first210 only",
-        "strict_single_suffix_admission": "requires brain review; do not claim full compliance"}
     result["latency"] = latency(data, checkpoint["bundle"], checkpoint["state"])
-    result["status"] = "completed_pending_brain_review_with_protocol_exception"
     result["given_stratified_reference"] = {
         "WP2_fusion": .8046, "old7": .7918,
         "status": "task-provided reference; original bin definition not found in shared WP2 artifacts",

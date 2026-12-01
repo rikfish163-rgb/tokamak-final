@@ -13,7 +13,22 @@ from threadpoolctl import threadpool_limits
 from . import features as f
 from .protocol import cohorts, ranking, wilson
 from .shared import ROOT
-from .train import TargetHistory
+from .train import TargetHistory, sample, source_window_ms
+
+
+@pytest.mark.parametrize(
+    ("shot", "early", "late"),
+    [(1, [], [5]), (2, [1, 2, 3], [4, 5]), (3, [], [5])],
+)
+def test_jtext_heads_respect_each_shots_positive_window(shot, early, late):
+    times = np.array([3.50, 3.52, 3.54, 3.62, 3.63, 3.635, 3.66])
+    points = np.arange(len(times))[:, None]
+    horizon = source_window_ms({2: 140, 3: 20}, shot)
+    for head, expected in (("early", early), ("late", late)):
+        x, labels, _ = sample(points, times, 3.66, head, horizon_ms=horizon)
+        assert x[labels == 1, 0].tolist() == expected
+        background = [0] if shot == 2 else [0, 1, 2, 3, 4]
+        assert x[labels == 0, 0].tolist() == background
 
 
 @pytest.fixture(scope="module")

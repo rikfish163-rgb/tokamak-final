@@ -5,18 +5,18 @@
 
 |闭环模型/alpha|范围|及时/D|FP/N|Late/Miss|Accuracy|Timely Accuracy|Timely AUROC|
 |---|---|---:|---:|---:|---:|---:|---:|
-|track1/exp_decay/0.08|prefix210|37/58|17/152|5/16|0.8429|0.8190|0.8580|
-|track1/exp_decay/0.08|suffix211|34/57|10/154|6/17|0.8720|0.8436|0.8237|
-|track1/exp_decay/0.08|Q4_last105|14/28|6/77|5/9|0.8571|0.8095|0.7421|
-|track1/exp_decay/0.08|all421|71/115|27/306|11/33|0.8575|0.8314|0.8359|
-|track1/exp_decay/0.08|ip_lt350kA|22/35|6/30|2/11|0.7385|0.7077|0.6686|
-|track1/exp_decay/0.08|ip_ge350kA|49/80|21/276|9/22|0.8792|0.8539|0.8638|
-|track1/exp_decay/0.05|prefix210|33/58|11/152|6/19|0.8571|0.8286|0.8580|
-|track1/exp_decay/0.05|suffix211|33/57|7/154|6/18|0.8815|0.8531|0.8237|
-|track1/exp_decay/0.05|Q4_last105|13/28|4/77|5/10|0.8667|0.8190|0.7421|
-|track1/exp_decay/0.05|all421|66/115|18/306|12/37|0.8694|0.8409|0.8359|
-|track1/exp_decay/0.05|ip_lt350kA|21/35|3/30|2/12|0.7692|0.7385|0.6686|
-|track1/exp_decay/0.05|ip_ge350kA|45/80|15/276|10/25|0.8876|0.8596|0.8638|
+|track1/exp_decay/0.08|prefix210|38/58|27/152|5/15|0.8000|0.7762|0.8816|
+|track1/exp_decay/0.08|suffix211|34/57|14/154|8/15|0.8626|0.8246|0.8194|
+|track1/exp_decay/0.08|Q4_last105|14/28|8/77|7/7|0.8571|0.7905|0.7523|
+|track1/exp_decay/0.08|all421|72/115|41/306|13/30|0.8314|0.8005|0.8447|
+|track1/exp_decay/0.08|ip_lt350kA|24/35|10/30|2/9|0.7077|0.6769|0.7076|
+|track1/exp_decay/0.08|ip_ge350kA|48/80|31/276|11/21|0.8539|0.8230|0.8665|
+|track1/exp_decay/0.05|prefix210|33/58|17/152|5/20|0.8238|0.8000|0.8816|
+|track1/exp_decay/0.05|suffix211|31/57|6/154|7/19|0.8815|0.8483|0.8194|
+|track1/exp_decay/0.05|Q4_last105|12/28|3/77|5/11|0.8667|0.8190|0.7523|
+|track1/exp_decay/0.05|all421|64/115|23/306|12/39|0.8527|0.8242|0.8447|
+|track1/exp_decay/0.05|ip_lt350kA|22/35|6/30|2/11|0.7385|0.7077|0.7076|
+|track1/exp_decay/0.05|ip_ge350kA|42/80|17/276|10/28|0.8736|0.8455|0.8665|
 |old7/exp_decay/0.08|prefix210|21/58|15/152|9/28|0.7952|0.7524|0.7940|
 |old7/exp_decay/0.08|suffix211|24/57|8/154|10/23|0.8531|0.8057|0.8154|
 |old7/exp_decay/0.08|Q4_last105|10/28|3/77|6/12|0.8571|0.8000|0.7829|
@@ -43,18 +43,18 @@ Timely AUROC由真实已发分在严格30ms及时窗内的峰计算；margin AUR
 
 |单流CPU延迟（仅前210代表炮；rank210模型）|炮号|p50 ms|p95 ms|max ms|
 |---|---:|---:|---:|---:|
-|track1/exp_decay|64202|0.008|1.867|2.937|
-|track1/exp_decay|73769|0.007|1.919|15.923|
-|track1/exp_decay|54098|0.007|1.849|3.119|
-|old7/exp_decay/0.08|64202|0.001|0.696|1.380|
-|old7/exp_decay/0.08|73769|0.001|0.702|9.151|
-|old7/exp_decay/0.08|54098|0.001|0.691|1.377|
-|old7/exp_decay/0.05|64202|0.001|0.693|1.390|
-|old7/exp_decay/0.05|73769|0.001|0.702|6.530|
-|old7/exp_decay/0.05|54098|0.001|0.700|2.018|
+|track1/exp_decay|64202|0.008|1.840|5.343|
+|track1/exp_decay|73769|0.007|1.911|13.579|
+|track1/exp_decay|54098|0.007|1.871|4.160|
+|old7/exp_decay/0.08|64202|0.001|0.712|2.468|
+|old7/exp_decay/0.08|73769|0.001|0.701|9.347|
+|old7/exp_decay/0.08|54098|0.001|0.700|2.067|
+|old7/exp_decay/0.05|64202|0.001|0.716|1.394|
+|old7/exp_decay/0.05|73769|0.001|0.704|9.575|
+|old7/exp_decay/0.05|54098|0.001|0.708|1.377|
 
-验证：{'pytest': {'exit_code': 0, 'output': '..........................                                               [100%]\n26 passed in 3.45s'}, 'ruff': {'exit_code': 0, 'output': 'All checks passed!'}}。源码/配置/输入冻结哈希复核一致。
-前缀8%预算准入：False；主模型全421/Q4误报预算：{'all421_FP_le24': False, 'Q4_FP_le8': True, 'Q4_FP_le6': True}。
+验证：{'pytest': {'exit_code': 0, 'output': '..........................                                               [100%]\n26 passed in 3.38s'}, 'ruff': {'exit_code': 0, 'output': 'All checks passed!'}}。源码/配置/输入冻结哈希复核一致。
+前缀8%预算准入：False；主模型全421/Q4误报预算：{'all421_FP_le24': False, 'Q4_FP_le8': True, 'Q4_FP_le6': False}。
 完整rank210状态及211个恢复一致记录均保存；完成后停手，未进入WP3。
 
 命令：`PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 CUDA_VISIBLE_DEVICES='' python run_experiment.py`；`PYTHONPATH=. pytest -q test_causality.py`；`ruff check .`。FROZEN/LOCK已存在时拒绝重复实验。

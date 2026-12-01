@@ -115,13 +115,14 @@ def freeze():
         BASE / "tracks/track3_online_decision/step3_correct4_trace.jsonl.gz",
         BASE / "tracks/track3_online_decision/locked_config.json",
         data.ROOT / "code/splits/train.txt", data.ROOT / "code/splits/val.txt",
+        data.ROOT / "shot_list/J-TEXT/AdvancedTime_J-TEXT.json",
     ])
     val = [int(s) for s in (data.ROOT / "code/splits/val.txt").read_text().split()]
     assert len(val) == 160
     # Raw suffix bytes are fingerprinted only; no signals/outcomes are parsed before lock.
     paths.update(data._path("EAST", sid) for sid in ids())
     paths.update(data._path("J-TEXT", sid) for sid in val)
-    write("FROZEN.json", {"sha256": {str(p): digest(p) for p in sorted(paths)},
+    write("FROZEN.json", {"sha256": {str(p.relative_to(data.ROOT)): digest(p) for p in sorted(paths)},
                           "dev421_members_sha256": EXPECTED,
                           "input_hash_only_suffix": True, "source_validation_ids": val,
                           "environment": {"OMP_NUM_THREADS": 4, "OPENBLAS_NUM_THREADS": 1,
@@ -132,7 +133,7 @@ def freeze():
 def verify_freeze():
     frozen = json.loads((ROOT / "FROZEN.json").read_text())
     changed = [path for path, value in frozen["sha256"].items()
-               if digest(Path(path)) != value]
+               if digest(data.ROOT / path) != value]
     if changed:
         raise ValueError(f"frozen sources/inputs changed: {changed}")
     return True

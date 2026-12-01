@@ -17,11 +17,11 @@ from threadpoolctl import threadpool_limits
 if __package__:
     from . import features as f
     from .protocol import cohorts, describe, membership_hash, ranking
-    from .shared import BASELINE, ROOT, data, reference, replay_reference
+    from .shared import BASELINE, ROOT, data, earlier_than, reference, replay_reference
 else:
     import features as f
     from protocol import cohorts, describe, membership_hash, ranking
-    from shared import BASELINE, ROOT, data, reference, replay_reference
+    from shared import BASELINE, ROOT, data, earlier_than, reference, replay_reference
 
 VARIANTS = ("old7", "last17", "multi17", "multi17_dual_fusion")
 
@@ -30,11 +30,21 @@ def indices(mask, limit=12):
     return reference.sample_indices(mask, limit)
 
 
-def sample(x, t, down, head, *, score=None):
-    lead = (down - t) * 1000 if down is not None else np.full(len(t), np.inf)
-    horizon = 125. if head == "target" else 120.
-    positive = ((lead > 0) & (lead <= 30)) if head == "late" else ((lead > 30) & (lead <= horizon))
-    background = lead > horizon
+def source_window_ms(advanced_times, shot):
+    return max(25., advanced_times.get(shot, 25.))
+
+
+def sample_masks(t, down, head, horizon_ms):
+    background = earlier_than(t, down, horizon_ms)
+    if down is None:
+        return ~background, background
+    timely = earlier_than(t, down, 30)
+    positive = (earlier_than(t, down, 0) & ~timely) if head == "late" else timely
+    return positive & ~background, background
+
+
+def sample(x, t, down, head, *, horizon_ms=125., score=None):
+    positive, background = sample_masks(t, down, head, horizon_ms)
     neg = indices(background)
     if score is not None and len(neg):
         # All labels are already revealed at this point. Mine only the observed high scores.
@@ -69,16 +79,14 @@ def fit_tree(samples, seed, source):
     return tree.fit(x, y, sample_weight=w)
 
 
-def window_support(t, down):
-    if down is None:
-        return {"early": False, "late": False}
-    lead = (down - t) * 1000
-    return {"early": bool(np.any((lead > 30) & (lead <= 120))),
-                "late": bool(np.any((lead > 0) & (lead <= 30)))}
+def window_support(t, down, horizon_ms):
+    return {head: bool(sample_masks(t, down, head, horizon_ms)[0].any())
+            for head in ("early", "late")}
 
 
 def source_prepare(seed):
     splits = data.load_jtext_splits()
+    advanced_times = data.read_advanced_time("J-TEXT")
     # Confirm the requested text split is exactly the existing canonical split.
     for key, size in (("train", 1353), ("val", 160)):
         path = data.ROOT / f"code/splits/{key}.txt"
@@ -99,8 +107,9 @@ def source_prepare(seed):
             _, down = data.read_outcome("J-TEXT", sid)
             s = support[split]
             s["D"] += int(down is not None)
-            raw = window_support(t, down)
-            grid = window_support(t[::f.STRIDE], down)
+            horizon_ms = source_window_ms(advanced_times, sid)
+            raw = window_support(t, down, horizon_ms)
+            grid = window_support(t[::f.STRIDE], down, horizon_ms)
             for head in ("early", "late"):
                 s[f"raw_{head}_positive_shots"] += int(raw[head])
                 s[f"grid_{head}_positive_shots"] += int(grid[head])
@@ -123,7 +132,9 @@ def source_prepare(seed):
         grid, multi = f.batch(t, x, coords, align=False)
         for view, matrix in (("last17", multi[:, :17]), ("multi17", multi)):
             for head in ("early", "late"):
-                batches[view, head].append(sample(matrix, t[grid], down, head))
+                batches[view, head].append(
+                    sample(matrix, t[grid], down, head,
+                           horizon_ms=source_window_ms(advanced_times, sid)))
         if rank % 300 == 0:
             print(f"source features {rank}/1353", flush=True)
     trees = {}
@@ -157,6 +168,7 @@ def source_validation(bundle, old):
     head_data = {key: [] for key in bundle["trees"]}
     source_scores = {key: [] for key in bundle["trees"]}
     diagnostic = []
+    advanced_times = data.read_advanced_time("J-TEXT")
     for sid in data.load_jtext_splits()["val"]:
         t, x = f.read("J-TEXT", sid)
         grid, matrix = f.batch(t, x, bundle["coordinates"], align=False)
@@ -169,17 +181,18 @@ def source_validation(bundle, old):
         _, down = data.read_outcome("J-TEXT", sid)
         for name in VARIANTS:
             s = reference.sustained(z[name])
-            eligible = t[grid] < down - .030 if down is not None else np.ones(len(s), bool)
+            eligible = earlier_than(t[grid], down, 30)
             rows[name].append({"shot": sid, "down": down, "peak": float(s.max()),
                                    "eligible": float(s[eligible].max(initial=-1e4)),
                                    "t": t[grid], "score": s})
         for key in bundle["trees"]:
             view, head = key
             m = matrix[:, :17] if view == "last17" else matrix
-            examples = sample(m, t[grid], down, head)
+            examples = sample(m, t[grid], down, head, horizon_ms=source_window_ms(advanced_times, sid))
             if len(examples[1]):
                 head_data[key].append(examples)
-        diagnostic.append(sample(matrix, t[grid], down, "early"))
+        diagnostic.append(sample(matrix, t[grid], down, "early",
+                                 horizon_ms=source_window_ms(advanced_times, sid)))
     summaries, lines = {}, {}
     for name, obs in rows.items():
         truth = [r["down"] is not None for r in obs]
@@ -343,7 +356,7 @@ def replay_dev(bundle, old, lines, seed, groups):
             receipts.flush()
             # This is the first access to current-shot ground truth in the EAST loop.
             _, down = data.read_outcome("EAST", sid)
-            eligible = time < down - .030 if down is not None else np.ones(len(time), bool)
+            eligible = earlier_than(time, down, 30)
             record = {"rank": rank, "shot": sid, "down": down,
                           "pre_reveal_sha256": sha256(receipt.encode()).hexdigest(), "arms": {}}
             for mode in rows:
@@ -460,7 +473,8 @@ def run(args):
                              "feature_names": f.FEATURE_NAMES, "windows_ms": [8, 32, 128],
                              "source_scaling": "J-TEXT train prefixes only",
                              "target_scaling": "up to 128 earlier completed dev prefixes plus current first32 after arrival",
-                             "source_heads": "early (30,120]ms; late (0,30]ms; background >120ms",
+                             "source_heads": "H=max(25ms, AdvancedTime), default 25ms; "
+                                             "early (30,H]ms; late (0,min(30,H)]ms; background >H",
                              "target_head": "(30,125]ms; background >125ms; top4 historical hard negatives",
                              "fit_every_shots": 16, "target_support_min_per_class": 8,
                              "fusion": "tanh(logits/3), three-logit LogisticRegression C=1",

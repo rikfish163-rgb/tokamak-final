@@ -1,5 +1,7 @@
 **WP1 / WP2 首版审核材料**
 
+WP2 以下数值保留为首版历史记录。逐炮 J-TEXT 训练窗与严格 30 ms 边界修正后的结果见[全流实验与复核](README.md)及 [WP2 结构化结果](wp2_dev_results.json)。
+
 开发集按主控修订协议固定为 `sorted(TV union minus test723)[::4]`，421 炮（115D/306N），与 TEST 零交集。原 `dev360 minus test723` 为空，不能用于开发。成员哈希：`3495cf27a8ec6c8aabf1e7a3427d1f781c4def0febd862faaa9444b4523ddf88`。
 
 **WP1 基线复核**

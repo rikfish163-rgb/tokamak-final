@@ -67,14 +67,14 @@ def test_stream_batch_reset_and_version_replay(signals, options):
 
 
 def test_exact_thirty_ms_boundary_and_empty_window():
-    down = 1.
-    boundary = down - .030
+    down = 3.66
+    boundary = 3.63
     t = np.array([np.nextafter(boundary, -np.inf), boundary,
                   np.nextafter(boundary, np.inf)])
     assert f.is_timely(t, down).tolist() == [True, False, False]
     for time in t:
         assert bool(f.is_timely(time, down)) == bool(f.is_timely([time], down)[0])
-    assert not f.is_timely(np.array([boundary, 1.]), down).any()
+    assert not f.is_timely(np.array([boundary, down]), down).any()
     assert not f.is_timely(np.array([]), down).any()
 
 

@@ -1,5 +1,7 @@
 # 执行审计补充
 
+本页记录旧版运行。逐炮训练窗修正后的结果和封存记录见同目录的 [REPORT.md](REPORT.md)、`results.json` 和 `locked_config.json`。
+
 2026-11-30，本次CPU回放完成前210炮选型与后211炮单次延续。后缀没有重跑。
 原 `locked_config.json`、`suffix_started.json` 和所有回执保留。
 

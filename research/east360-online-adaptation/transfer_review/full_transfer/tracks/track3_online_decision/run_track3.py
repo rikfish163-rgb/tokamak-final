@@ -139,7 +139,7 @@ def run():
     for arm in arms:
         (TRACK / f"step1_{arm.name}_trace.jsonl.gz").unlink()
     for arm in arms3:
-        if arm is not winner:
+        if arm is not winner and arm.name != "correct4":
             (TRACK / f"step3_{arm.name}_trace.jsonl.gz").unlink()
     write_json("suffix_started.json", {"locked_config_sha256": file_hash(TRACK / "locked_config.json"),
                                       "first_rank": 211, "last_rank": 421})

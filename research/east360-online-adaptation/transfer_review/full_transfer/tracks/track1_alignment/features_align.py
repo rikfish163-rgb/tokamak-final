@@ -9,6 +9,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent
 BASE = ROOT.parents[1]
 sys.path.insert(0, str(BASE))
+from shared import earlier_than
+
 spec = importlib.util.spec_from_file_location("track1_wp2_features", BASE / "features.py")
 wp2 = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = wp2
@@ -29,9 +31,7 @@ EVOLUTION_NAMES = (
 
 def is_timely(t, down):
     """One strict boundary, shared by ranking, sampling and first-alarm grading."""
-    if down is None:
-        return np.ones_like(np.asarray(t), dtype=bool)
-    return np.asarray(t) < float(down) - .030
+    return earlier_than(t, down, 30)
 
 
 def read(device, sid):

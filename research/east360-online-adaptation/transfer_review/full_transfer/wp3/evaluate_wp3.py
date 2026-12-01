@@ -179,7 +179,7 @@ def grade(pending, down, rank, sid, window):
 
 def verify_freeze():
     frozen = json.loads((ROOT / "WP3_FROZEN.json").read_text())
-    changed = [p for p, h in frozen["sha256"].items() if digest(p) != h]
+    changed = [p for p, h in frozen["sha256"].items() if digest(established.data.ROOT / p) != h]
     if changed:
         raise ValueError(f"frozen source changed: {changed}")
     assert frozen["streams"] == membership_records()
@@ -217,11 +217,12 @@ def preflight():
               BASE.parent / "source_retrain/jtext_histogram.joblib",
               BASE / "wp1_protocol.json", BASE / "source_validation.json",
               BASE / "tracks/track3_online_decision/locked_config.json",
-              R2 / "FROZEN.json", R2 / "selected_scored.json"}
+              R2 / "FROZEN.json", R2 / "selected_scored.json",
+              established.data.ROOT / "shot_list/J-TEXT/AdvancedTime_J-TEXT.json"}
     val = json.loads((R2 / "FROZEN.json").read_text())["source_validation_ids"]
     paths |= {established.data._path("J-TEXT", sid) for sid in val}
     write_json(ROOT / "WP3_FROZEN.json", {
-        "sha256": {str(p): digest(p) for p in sorted(paths)},
+        "sha256": {str(p.relative_to(established.data.ROOT)): digest(p) for p in sorted(paths)},
         "streams": membership_records(), "preflight": checks,
         "seed": 137, "alphas": ALPHAS, "arms": ARMS,
         "established_old_tree_seed": 133,

@@ -36,9 +36,7 @@ def hard_indices(times, scores, mask, separated):
 def sample(x, times, down, score, separated):
     if not separated:
         return train.sample(x, times, down, "target", score=score)
-    lead = np.full(len(times), np.inf) if down is None else (down - times) * 1000
-    positive = eligible_mask(times, down) & (lead <= 125) if down is not None else np.zeros(len(times), bool)
-    background = lead > 125
+    positive, background = train.sample_masks(times, down, "target", 125.)
     neg = np.unique(
         np.r_[train.indices(background), hard_indices(times, score, background, True)]
     )
