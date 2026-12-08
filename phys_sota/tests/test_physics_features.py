@@ -1,4 +1,4 @@
-"""Comprehensive tests for compact 28-feature, 5-pathway strictly causal physics feature bank."""
+"""Comprehensive tests for compact 51-feature, 5-pathway strictly causal physics feature bank (`phys51_sota`)."""
 from __future__ import annotations
 
 import time
@@ -27,14 +27,22 @@ from adaptive_transfer.data_io import (
     sanitize_raw23,
 )
 from phys_sota.physics_features import (
+    CACHE_VERSION,
     DEFAULT_SOURCE_SCALES,
     FAULT_MASK_NAMES,
     FEATURE_INDEX,
     FEATURE_NAMES,
+    IDX_FEAT_CIRCUIT_RAMP,
+    IDX_FEAT_COHERENCE,
+    IDX_FEAT_VDE_GAMMA,
+    IDX_FEAT_VDE_POWER,
+    MONOTONE_CONSTRAINTS,
     N_FEATURES,
     PATHWAY_DESCRIPTIONS,
     PATHWAY_FEATURES,
+    PATHWAY_INDEX_MAP,
     PATHWAY_INDICES,
+    PATHWAY_MONOTONE_CONSTRAINTS,
     PATHWAY_NAMES,
     PATHWAY_SLICES,
     STRIDE,
@@ -98,15 +106,18 @@ def _make_synthetic_shot(
 
 
 def test_pathway_contract_and_no_raw_ip_bt() -> None:
-    assert N_FEATURES == 40
-    assert len(FEATURE_NAMES) == 40
-    assert len(set(FEATURE_NAMES)) == 40
+    assert CACHE_VERSION == "phys51_sota"
+    assert PhysicsFeatureCache.CACHE_VERSION == "phys51_sota"
+    assert N_FEATURES == 51
+    assert len(FEATURE_NAMES) == 51
+    assert len(set(FEATURE_NAMES)) == 51
     assert PATHWAY_NAMES == ("P1", "P2", "P3", "P4", "P5")
     assert set(PATHWAY_DESCRIPTIONS) == set(PATHWAY_NAMES)
     assert FAULT_MASK_NAMES == ("m_Bt", "m_CIII", "m_mir")
+    assert PATHWAY_INDEX_MAP == PATHWAY_INDICES
 
-    # Contiguous partition 0..40 with exact pathway sizes (8, 9, 7, 9, 7)
-    expected_sizes = {"P1": 8, "P2": 9, "P3": 7, "P4": 9, "P5": 7}
+    # Contiguous partition 0..51 with exact pathway sizes (12, 12, 8, 10, 9)
+    expected_sizes = {"P1": 12, "P2": 12, "P3": 8, "P4": 10, "P5": 9}
     covered: list[int] = []
     for p in PATHWAY_NAMES:
         sl = PATHWAY_SLICES[p]
@@ -114,8 +125,45 @@ def test_pathway_contract_and_no_raw_ip_bt() -> None:
         assert tuple(idxs) == PATHWAY_INDICES[p]
         assert len(idxs) == expected_sizes[p]
         assert tuple(FEATURE_NAMES[i] for i in idxs) == PATHWAY_FEATURES[p]
+        assert PATHWAY_MONOTONE_CONSTRAINTS[p] == MONOTONE_CONSTRAINTS[sl]
         covered.extend(idxs)
-    assert covered == list(range(40))
+    assert covered == list(range(51))
+
+    # Index constants match exact feature positions
+    assert IDX_FEAT_CIRCUIT_RAMP == FEATURE_INDEX["circuit_ramp_disc"]
+    assert IDX_FEAT_VDE_POWER == FEATURE_INDEX["vde_runaway_power"]
+    assert IDX_FEAT_VDE_GAMMA == FEATURE_INDEX["vde_gamma_growth"]
+    assert IDX_FEAT_COHERENCE == FEATURE_INDEX["pathway_coherence"]
+
+    # Dead/inverted features cleanly pruned; 5 phys43 + 8 phys51 proven invariants present
+    assert "sxr_var_collapse" not in FEATURE_INDEX
+    assert "xuv_kurt_shift" not in FEATURE_INDEX
+    for feat in (
+        "circuit_ramp_disc",
+        "neg_dx_jump15",
+        "vde_gamma_growth",
+        "sxr_over_ne2_drop",
+        "decaf_mhd_to_cqvde",
+        "std32_ip_rel",
+        "ip_drop_128",
+        "z_unabs_start",
+        "dy_gated_abs",
+        "mir_amp_growth_20_100",
+        "xuv_over_sxr_hollow",
+        "std32_log_xuv",
+        "decaf_rad_to_cqvde",
+    ):
+        assert feat in FEATURE_INDEX
+        assert MONOTONE_CONSTRAINTS[FEATURE_INDEX[feat]] == 1
+
+    # Monotonicity vector contract
+    assert len(MONOTONE_CONSTRAINTS) == 51
+    assert set(MONOTONE_CONSTRAINTS) <= {-1, 0, 1}
+    assert MONOTONE_CONSTRAINTS[FEATURE_INDEX["ip_gated_dev"]] == -1
+    assert MONOTONE_CONSTRAINTS[FEATURE_INDEX["sxr_kurt_level"]] == 0
+    assert MONOTONE_CONSTRAINTS[FEATURE_INDEX["sxr_skew_level"]] == 0
+    assert MONOTONE_CONSTRAINTS[FEATURE_INDEX["ne_gated_dev"]] == 0
+    assert MONOTONE_CONSTRAINTS[FEATURE_INDEX["qa_log_ratio"]] == 0
 
     # Raw Ip, raw Bt, MNM, qa_proxy, and elapsed time must never appear in FEATURE_NAMES
     forbidden = {"ip", "Ip", "ip_MA", "Bt", "MNM", "qa_proxy", "StartTime", "elapsed_time"}
@@ -143,8 +191,10 @@ def test_empty_shot_handling(jtext_scales: PhysicsSourceScales) -> None:
     res = batch_extract(empty_sig, source_scales=jtext_scales)
     assert isinstance(res, PhysicsShotData)
     assert res.times_grid.shape == (0,)
-    assert res.X.shape == (0, 40) and res.X.dtype == np.float32
+    assert res.X.shape == (0, 51) and res.X.dtype == np.float32
     assert res.vde_power.shape == (0,)
+    assert res.vde_gamma.shape == (0,)
+    assert res.circuit_ramp_disc.shape == (0,)
     assert res.coherence.shape == (0,)
     assert res.fault_masks.shape == (0, 3)
     assert np.isnan(res.ip_init_A)
@@ -341,7 +391,6 @@ def test_physics_vde_runaway_gated_baseline_and_mode_lock(jtext_scales: PhysicsS
     assert float(np.max(res_osc.X[50:, FEATURE_INDEX["sxr_core_osc"]])) > 1.0
     assert float(np.max(res_osc.X[50:, FEATURE_INDEX["sxr_kurt_level"]])) > 0.5
     assert float(np.max(res_osc.X[50:, FEATURE_INDEX["sxr_skew_level"]])) > 0.8
-    assert float(np.max(res_osc.X[50:, FEATURE_INDEX["xuv_kurt_shift"]])) > 0.5
     assert float(np.max(res_osc.X[50:, FEATURE_INDEX["xuv_skew_std32"]])) > 1.0
     assert np.all(res_osc.X[:, FEATURE_INDEX["ne_vol_ratio"]] >= 0.0)
     assert float(np.max(res_osc.X[50:, FEATURE_INDEX["ne_vol_ratio"]])) > 1.0
@@ -377,6 +426,142 @@ def test_physics_vde_runaway_gated_baseline_and_mode_lock(jtext_scales: PhysicsS
     res_coh = batch_extract(sig_coh, stride=5, source_scales=jtext_scales)
     assert float(np.median(res_coh.coherence[10:35])) < 0.8
     assert float(np.max(res_coh.coherence[50:])) > 2.8
+
+
+def test_phys43_transfer_five_new_invariants(jtext_scales: PhysicsSourceScales) -> None:
+    """Verify exact physical directionality & causality of all 5 added phys43_transfer invariants."""
+    # 1. F7 circuit_ramp_disc: positive on resistive collapse [Ip↓, V_loop↑], negative on ramp-down [Ip↓, V_loop↓]
+    sig_cq = _make_synthetic_shot(t_len=350, device="EAST")
+    vals_cq = sig_cq.values.copy()
+    vals_cq[200:350, IDX_IP] = np.linspace(400_000.0, 300_000.0, 150)
+    vals_cq[200:350, IDX_V_LOOP] = 1.8
+    res_cq = batch_extract(replace(sig_cq, values=vals_cq), stride=5, source_scales=jtext_scales)
+    assert float(np.max(res_cq.circuit_ramp_disc[45:])) > 1.5
+
+    sig_rd = _make_synthetic_shot(t_len=350, device="EAST")
+    vals_rd = sig_rd.values.copy()
+    vals_rd[200:350, IDX_IP] = np.linspace(400_000.0, 300_000.0, 150)
+    vals_rd[200:350, IDX_V_LOOP] = -0.5
+    res_rd = batch_extract(replace(sig_rd, values=vals_rd), stride=5, source_scales=jtext_scales)
+    assert float(np.min(res_rd.circuit_ramp_disc[45:])) < -1.5
+
+    # 2. F9 neg_dx_jump15: fires ONLY on inward Shafranov collapse (dx_a dropping), zero on outward motion
+    sig_dx_in = _make_synthetic_shot(t_len=300, device="EAST")
+    vals_in = sig_dx_in.values.copy()
+    vals_in[150:220, RAW23.index("dx_a")] = np.linspace(0.0, -8.0, 70)
+    res_dx_in = batch_extract(replace(sig_dx_in, values=vals_in), stride=5, source_scales=jtext_scales)
+    assert float(np.max(res_dx_in.X[32:45, FEATURE_INDEX["neg_dx_jump15"]])) > 1.0
+
+    sig_dx_out = _make_synthetic_shot(t_len=300, device="EAST")
+    vals_out = sig_dx_out.values.copy()
+    vals_out[150:220, RAW23.index("dx_a")] = np.linspace(0.0, +8.0, 70)
+    res_dx_out = batch_extract(replace(sig_dx_out, values=vals_out), stride=5, source_scales=jtext_scales)
+    assert float(np.max(res_dx_out.X[32:45, FEATURE_INDEX["neg_dx_jump15"]])) < 0.15
+
+    # 3. F10 vde_gamma_growth: fires strongly at small early VDE runaway, strictly 0 during recovery
+    sig_vg = _make_synthetic_shot(t_len=350, device="EAST")
+    vals_vg = sig_vg.values.copy()
+    vals_vg[150:210, IDX_DY] = 5.0 + np.linspace(0.0, 2.5, 60)   # small ~5.5% a runaway
+    vals_vg[210:220, IDX_DY] = 7.5
+    vals_vg[220:280, IDX_DY] = 7.5 - np.linspace(0.0, 2.5, 60)   # recovery toward baseline
+    res_vg = batch_extract(replace(sig_vg, values=vals_vg), stride=5, source_scales=jtext_scales)
+    assert float(np.max(res_vg.vde_gamma[34:43])) > 1.0
+    assert float(np.max(res_vg.vde_gamma[49:56])) == 0.0
+
+    # 4. F2 sxr_over_ne2_drop: isolates core Te drop even when sxr_mean is flat and ne rises; safe on <=0
+    sig_te = _make_synthetic_shot(t_len=350, device="EAST")
+    vals_te = sig_te.values.copy()
+    vals_te[200:350, RAW23.index("ne_nG")] = 16.0  # 2x density rise at constant sxr_mean -> 4x Te drop!
+    res_te = batch_extract(replace(sig_te, values=vals_te), stride=5, source_scales=jtext_scales)
+    assert float(np.max(res_te.X[50:, FEATURE_INDEX["sxr_over_ne2_drop"]])) > 1.0
+
+    # Pure density rise at constant Te (sxr_mean ~ ne^2 = 4x) -> sxr_over_ne2_drop stays ~0!
+    vals_const_te = sig_te.values.copy()
+    vals_const_te[200:350, RAW23.index("ne_nG")] = 16.0
+    vals_const_te[200:350, RAW23.index("sxr_mean")] = 0.80
+    res_const_te = batch_extract(replace(sig_te, values=vals_const_te), stride=5, source_scales=jtext_scales)
+    assert float(np.max(res_const_te.X[55:, FEATURE_INDEX["sxr_over_ne2_drop"]])) < 0.2
+
+    # Safe when sxr_mean <= 0 or ne_nG <= 0
+    vals_neg = sig_te.values.copy()
+    vals_neg[:, RAW23.index("sxr_mean")] = -0.05
+    res_neg = batch_extract(replace(sig_te, values=vals_neg), stride=5, source_scales=jtext_scales)
+    assert np.isfinite(res_neg.X).all()
+    assert np.all(res_neg.X[:, FEATURE_INDEX["sxr_over_ne2_drop"]] == 0.0)
+
+    # 5. F14 decaf_mhd_to_cqvde: asymmetric causal precedence (MHD -> CQ/VDE fires; CQ/VDE -> MHD stays low)
+    sig_fwd = _make_synthetic_shot(t_len=400, device="EAST")
+    vals_f = sig_fwd.values.copy()
+    masks_f = {k: v.copy() for k, v in sig_fwd.masks.items()}
+    vals_f[180:230, IDX_MIR_AMP] = 20.0             # P3 MHD burst at t=180..230 ms
+    masks_f["mir_active"][180:230] = True
+    vals_f[240:320, IDX_V_LOOP] = 2.2               # P1 resistive surge 10..90 ms AFTER P3!
+    res_fwd = batch_extract(replace(sig_fwd, values=vals_f, masks=masks_f), stride=5, source_scales=jtext_scales)
+
+    sig_rev = _make_synthetic_shot(t_len=400, device="EAST")
+    vals_rv = sig_rev.values.copy()
+    masks_rv = {k: v.copy() for k, v in sig_rev.masks.items()}
+    vals_rv[180:230, IDX_V_LOOP] = 2.2              # P1 surge FIRST (before P3!)
+    vals_rv[280:330, IDX_MIR_AMP] = 20.0            # P3 burst 50 ms AFTER P1 finished
+    masks_rv["mir_active"][280:330] = True
+    res_rev = batch_extract(replace(sig_rev, values=vals_rv, masks=masks_rv), stride=5, source_scales=jtext_scales)
+
+    decaf_idx = FEATURE_INDEX["decaf_mhd_to_cqvde"]
+    assert float(np.max(res_fwd.X[48:64, decaf_idx])) > 1.0
+    assert float(np.max(res_rev.X[36:46, decaf_idx])) < 0.4
+    assert float(np.max(res_fwd.X[48:64, decaf_idx])) > 2.5 * float(np.max(res_rev.X[36:46, decaf_idx]))
+
+
+def test_phys51_sota_eight_new_invariants(jtext_scales: PhysicsSourceScales) -> None:
+    """Verify exact physical directionality & causality of all 8 added phys51_sota invariants."""
+    # 1. std32_ip_rel, ip_drop_128, z_unabs_start, dy_gated_abs, xuv_over_sxr_hollow, std32_log_xuv
+    sig = _make_synthetic_shot(t_len=450, device="EAST")
+    vals = sig.values.copy()
+    t_osc = np.arange(200, dtype=np.float64)
+    vals[250:450, IDX_IP] = np.linspace(400_000.0, 320_000.0, 200) + 8_000.0 * np.sin(2.0 * np.pi * t_osc / 8.0)
+    vals[250:450, IDX_V_LOOP] = 0.30 + np.linspace(0.0, 1.5, 200)
+    vals[250:450, IDX_DY] = 5.0 + np.linspace(0.0, 6.0, 200)
+    vals[250:450, RAW23.index("xuv_var")] = 0.02 * np.exp(1.5 + 0.8 * np.sin(2.0 * np.pi * t_osc / 8.0))
+    vals[250:450, RAW23.index("sxr_mean")] = 0.08
+    res = batch_extract(replace(sig, values=vals), stride=5, source_scales=jtext_scales)
+    assert float(np.max(res.X[55:, FEATURE_INDEX["std32_ip_rel"]])) > 1.0
+    assert float(np.max(res.X[75:, FEATURE_INDEX["ip_drop_128"]])) > 1.0
+    assert float(np.max(res.X[70:, FEATURE_INDEX["z_unabs_start"]])) > 1.5
+    assert float(np.max(res.X[70:, FEATURE_INDEX["dy_gated_abs"]])) > 1.0
+    assert float(np.max(res.X[60:, FEATURE_INDEX["xuv_over_sxr_hollow"]])) > 1.5
+    assert float(np.max(res.X[60:, FEATURE_INDEX["std32_log_xuv"]])) > 1.0
+
+    # 2. mir_amp_growth_20_100: spikes when STFT amplitude grows, decays back near 0 on steady saturated MHD
+    sig_m = _make_synthetic_shot(t_len=450, device="EAST")
+    vals_m = sig_m.values.copy()
+    masks_m = {k: v.copy() for k, v in sig_m.masks.items()}
+    vals_m[50:250, IDX_MIR_AMP] = 4.0                           # steady saturated MHD for 200 ms
+    vals_m[250:320, IDX_MIR_AMP] = np.linspace(4.0, 24.0, 70)   # active tearing mode growth
+    vals_m[50:320, IDX_MIR_FRE] = 300.0
+    masks_m["mir_active"][50:320] = True
+    res_m = batch_extract(replace(sig_m, values=vals_m, masks=masks_m), stride=5, source_scales=jtext_scales)
+    mg_idx = FEATURE_INDEX["mir_amp_growth_20_100"]
+    assert float(np.max(res_m.X[35:50, mg_idx])) < 0.05   # saturated steady MHD -> ~0
+    assert float(np.max(res_m.X[55:65, mg_idx])) > 0.5    # active growth -> strongly positive
+    assert np.all(res_m.X[66:, mg_idx] == 0.0)            # m_mir == 0 -> exact 0.0
+
+    # 3. decaf_rad_to_cqvde: asymmetric causal precedence (P4 radiation -> P1/P2 surge fires; reversed stays low)
+    sig_rf = _make_synthetic_shot(t_len=450, device="EAST")
+    vals_rf = sig_rf.values.copy()
+    vals_rf[160:220, RAW23.index("xuv_var")] = 0.6        # P4 radiation burst at t=160..220 ms
+    vals_rf[240:320, IDX_V_LOOP] = 2.2                    # P1 resistive surge 20..100 ms AFTER P4!
+    res_rf = batch_extract(replace(sig_rf, values=vals_rf), stride=5, source_scales=jtext_scales)
+
+    sig_rr = _make_synthetic_shot(t_len=450, device="EAST")
+    vals_rr = sig_rr.values.copy()
+    vals_rr[160:220, IDX_V_LOOP] = 2.2                    # P1 surge FIRST (before P4!)
+    vals_rr[290:350, RAW23.index("xuv_var")] = 0.6        # P4 burst 70 ms AFTER P1 finished
+    res_rr = batch_extract(replace(sig_rr, values=vals_rr), stride=5, source_scales=jtext_scales)
+
+    dr_idx = FEATURE_INDEX["decaf_rad_to_cqvde"]
+    assert float(np.max(res_rf.X[48:64, dr_idx])) > 1.8
+    assert float(np.max(res_rr.X[32:44, dr_idx])) < 0.8
+    assert float(np.max(res_rf.X[48:64, dr_idx])) > 2.5 * float(np.max(res_rr.X[32:44, dr_idx]))
 
 
 def test_batch_vs_online_exact_parity_across_real_shots(jtext_scales: PhysicsSourceScales) -> None:
@@ -616,7 +801,8 @@ def test_synthetic_third_tokamak_invariance(jtext_scales: PhysicsSourceScales) -
 
     assert np.isfinite(res_3.X).all()
     assert res_3.ip_band == res_e.ip_band == "mid"  # dimensionless Ip band preserved under Ip * 3.5!
-    # ALL 40 features must match tightly under simultaneous 3.5x..50x gains & +15cm/+4.0 offsets!
+    # ALL 51 features must match tightly under simultaneous 3.5x..50x gains & +15cm/+4.0 offsets!
+    assert res_3.X.shape[1] == 51
     max_diff = float(np.max(np.abs(res_3.X - res_e.X)))
     assert max_diff < 5e-3, f"3rd-tokamak invariance violated: max_diff={max_diff:.6f}"
 

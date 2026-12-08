@@ -17,28 +17,26 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
-import math
 import time
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any
 
 import h5py
 import numpy as np
 import pytest
 from sklearn.metrics import roc_auc_score
 
-import phys_sota.engine as engine_mod
+import phys_sota.run_transfer_sota as transfer_run_mod
 from adaptive_transfer.data_io import (
     IDX_BT,
     IDX_CIII,
     IDX_DX,
     IDX_DY,
     IDX_IP,
-    IDX_MIR_AMP,
-    IDX_MIR_FRE,
     IDX_MIR_VV,
     IDX_N1_AMP,
     IDX_NE_NG,
@@ -51,23 +49,14 @@ from adaptive_transfer.data_io import (
     get_east_era,
     load_east_splits,
     load_jtext_splits,
-    read_outcome,
     read_signals,
     sanitize_raw23,
 )
 from phys_sota.engine import (
     PhysSotaConfig,
-    PhysSotaEngine,
-    PhysSourceBundle,
-    build_or_load_source_bundle,
     compute_pauc_shen,
 )
-from phys_sota.models_fast_slow import (
-    N_PATHWAYS,
-    PAIRWISE_INDEX_PAIRS,
-    FastSlowModel,
-    OOFScorer,
-)
+from phys_sota.models_fast_slow import N_PATHWAYS
 from phys_sota.physics_features import (
     N_FEATURES,
     STRIDE,
@@ -78,7 +67,17 @@ from phys_sota.physics_features import (
     batch_extract,
     get_tokamak_spec,
 )
-from phys_sota.run_sota_study import CKPT_DIR, RESULTS_DIR, config_from_dict
+from phys_sota.run_sota_study import RESULTS_DIR, config_from_dict
+from phys_sota.run_transfer_sota import (
+    TransferSotaConfig,
+    TransferSotaEngine,
+    TransferSourceBundle,
+    build_or_load_transfer_source,
+)
+from phys_sota.run_transfer_sota import (
+    config_from_dict as transfer_config_from_dict,
+)
+from phys_sota.transfer_model import TrueTransferFastSlowModel, TrueTransferOOFScorer
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 EAST_H5_DIR = REPO_ROOT / "data" / "EAST" / "unified_hdf5"
@@ -87,6 +86,10 @@ LOCKED_RESULTS_PATH = RESULTS_DIR / "locked_results_r2_gen.json"
 GEN_PROOFS_PATH = RESULTS_DIR / "gen_proofs_r2_gen.json"
 MANIFEST_PATH = RESULTS_DIR / "MANIFEST_r2_gen.json"
 SOTA_REPORT_PATH = RESULTS_DIR / "SOTA_REPORT.md"
+
+RESULTS_R6B_DIR = RESULTS_DIR.parent / "results_r6b"
+CKPT_R6B_DIR = RESULTS_R6B_DIR / "checkpoints"
+LOCKED_R6B_CONFIG_PATH = RESULTS_R6B_DIR / "locked_config_r6b.json"
 
 EXPECTED_LOCKED_CONFIG_SHA256 = "a277f96ef2bdce88740781628e3d5a636a4e90a8993754f8d6f2a6cec93a479b"
 FORBIDDEN_ISSUED_KEYS = frozenset(
@@ -110,10 +113,10 @@ def _file_sha256(path: Path) -> str:
 
 
 def _exact_classify_decimal(
-    alarm_time: Optional[float],
+    alarm_time: float | None,
     is_disrupt: bool,
-    down_time: Optional[float],
-) -> Tuple[str, Optional[float]]:
+    down_time: float | None,
+) -> tuple[str, float | None]:
     """Independent Decimal(str(down)) - Decimal(str(alarm)) > Decimal('0.030') classifier."""
     if not is_disrupt:
         return ("FP" if alarm_time is not None else "TN"), None
@@ -125,7 +128,7 @@ def _exact_classify_decimal(
     if d_alarm > d_down:
         return "Miss", None
     diff_sec = d_down - d_alarm
-    lead_ms = float(diff_sec * Decimal("1000"))
+    lead_ms = float(diff_sec * Decimal(1000))
     if diff_sec > Decimal("0.030"):
         return ("Near" if lead_ms <= 3000.0 else "Early"), lead_ms
     return "Late", lead_ms
@@ -140,12 +143,17 @@ def locked_r2_cfg() -> PhysSotaConfig:
 
 
 @pytest.fixture(scope="module")
-def locked_gen1_bundle(locked_r2_cfg: PhysSotaConfig) -> PhysSourceBundle:
+def locked_r6b_cfg() -> TransferSotaConfig:
+    raw = json.loads(LOCKED_R6B_CONFIG_PATH.read_text(encoding="utf-8"))
+    return transfer_config_from_dict(raw)
+
+
+@pytest.fixture(scope="module")
+def locked_r6b_bundle(locked_r6b_cfg: TransferSotaConfig) -> TransferSourceBundle:
     cache = PhysicsFeatureCache(enabled=True)
-    return build_or_load_source_bundle(
-        CKPT_DIR,
-        tag=locked_r2_cfg.source_tag,
-        archs=("phys_ebm",),
+    return build_or_load_transfer_source(
+        CKPT_R6B_DIR,
+        tag=locked_r6b_cfg.source_tag,
         cache=cache,
     )
 
@@ -225,7 +233,7 @@ def test_raw_hdf5_exact_decimal_recomputation_and_report_consistency() -> None:
     h5_files = sorted(p for p in EAST_H5_DIR.rglob("*") if p.is_file() and p.suffix.lower() in (".h5", ".hdf5"))
     assert len(h5_files) == 2953
 
-    raw_gt: Dict[int, Tuple[bool, Optional[float]]] = {}
+    raw_gt: dict[int, tuple[bool, float | None]] = {}
     for fp in h5_files:
         sid = int(fp.stem)
         with h5py.File(fp, "r") as hf:
@@ -236,10 +244,10 @@ def test_raw_hdf5_exact_decimal_recomputation_and_report_consistency() -> None:
     splits = load_east_splits()
     tv_test_set = set(splits["tv_test_2406"])
 
-    def _recompute(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    def _recompute(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         counts: Counter[str] = Counter()
-        y_true: List[bool] = []
-        peaks: List[float] = []
+        y_true: list[bool] = []
+        peaks: list[float] = []
         for r in rows:
             sid = int(r["shot"])
             gt_dis, gt_down = raw_gt[sid]
@@ -274,7 +282,7 @@ def test_raw_hdf5_exact_decimal_recomputation_and_report_consistency() -> None:
             "pauc10_shen": compute_pauc_shen(y_true, peaks, max_fpr=0.10) if (d_cnt > 0 and n_cnt > 0) else None,
         }
 
-    def _assert_exact(got: Dict[str, Any], ref: Dict[str, Any]) -> None:
+    def _assert_exact(got: dict[str, Any], ref: dict[str, Any]) -> None:
         for k in ("D", "N", "timely_tp", "near_tp", "early_tp", "late", "miss", "fp", "tn"):
             assert got[k] == ref[k]
         for k in ("operational_tpr", "near_tpr", "early_rate", "fpr", "timely_auroc", "pauc10_shen"):
@@ -292,7 +300,7 @@ def test_raw_hdf5_exact_decimal_recomputation_and_report_consistency() -> None:
         _assert_exact(got_m, ref_m)
 
         # Per-era E1..E5
-        era_buckets: Dict[str, List[Dict[str, Any]]] = {}
+        era_buckets: dict[str, list[dict[str, Any]]] = {}
         for r in sco_rows:
             era_buckets.setdefault(get_east_era(int(r["shot"])), []).append(r)
         for era, erows in era_buckets.items():
@@ -348,8 +356,8 @@ def test_raw_hdf5_exact_decimal_recomputation_and_report_consistency() -> None:
 
 
 def test_cross_shot_future_tamper_invariance(
-    locked_r2_cfg: PhysSotaConfig,
-    locked_gen1_bundle: PhysSourceBundle,
+    locked_r6b_cfg: TransferSotaConfig,
+    locked_r6b_bundle: TransferSourceBundle,
     shared_cache: PhysicsFeatureCache,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -359,8 +367,8 @@ def test_cross_shot_future_tamper_invariance(
     k = 6  # 0-based index k -> shot k+1 is mini_stream[7]
     tamper_sid = int(mini_stream[k + 1])
 
-    # Run 1: untouched chronological mini-stream with locked r2_gen config
-    eng_clean = PhysSotaEngine(locked_gen1_bundle, locked_r2_cfg, cache=shared_cache)
+    # Run 1: untouched chronological mini-stream with locked r6b_sota config
+    eng_clean = TransferSotaEngine(locked_r6b_bundle, locked_r6b_cfg, cache=shared_cache)
     res_clean = eng_clean.run_stream(mini_stream)
 
     # Run 2: adversarially tamper with shot k+1's waveforms AND revealed outcome
@@ -386,10 +394,10 @@ def test_cross_shot_future_tamper_invariance(
         def load_signals(self, device: str, sid: int, **kwargs: Any) -> ShotSignals:
             return self._base.load_signals(device, sid, **kwargs)
 
-    orig_read_outcome = engine_mod.read_outcome
+    orig_read_outcome = transfer_run_mod.read_outcome
     outcome_tampered = {"hit": False}
 
-    def _tampered_read_outcome(device: str, sid: int, data_root: Optional[Path] = None) -> ShotOutcome:
+    def _tampered_read_outcome(device: str, sid: int, data_root: Path | None = None) -> ShotOutcome:
         out = orig_read_outcome(device, sid, data_root=data_root)
         if int(sid) == tamper_sid:
             outcome_tampered["hit"] = True
@@ -403,9 +411,9 @@ def test_cross_shot_future_tamper_invariance(
         return out
 
     tamper_cache = _TamperingCache(shared_cache, tamper_sid)
-    monkeypatch.setattr(engine_mod, "read_outcome", _tampered_read_outcome)
+    monkeypatch.setattr(transfer_run_mod, "read_outcome", _tampered_read_outcome)
 
-    eng_tamper = PhysSotaEngine(locked_gen1_bundle, locked_r2_cfg, cache=tamper_cache)  # type: ignore[arg-type]
+    eng_tamper = TransferSotaEngine(locked_r6b_bundle, locked_r6b_cfg, cache=tamper_cache)  # type: ignore[arg-type]
     res_tamper = eng_tamper.run_stream(mini_stream)
 
     assert tamper_cache.tampered_waveform is True
@@ -427,7 +435,6 @@ def test_cross_shot_future_tamper_invariance(
         "pathway_attrib_at_alarm",
         "n_frozen_fast_steps",
         "model_version",
-        "target_mix",
     )
     for i in range(k + 1):
         a = res_clean["issued_records"][i]
@@ -456,12 +463,12 @@ def test_cross_shot_future_tamper_invariance(
 def test_intra_shot_prefix_truncation_real_fault_shots(
     shot_id: int,
     desc: str,
-    locked_r2_cfg: PhysSotaConfig,
-    locked_gen1_bundle: PhysSourceBundle,
+    locked_r6b_cfg: TransferSotaConfig,
+    locked_r6b_bundle: TransferSourceBundle,
     shared_cache: PhysicsFeatureCache,
 ) -> None:
     """Truncating real EAST fault shots at T_cut must match full-shot scores/alarms for t <= T_cut (<1e-5)."""
-    eng = PhysSotaEngine(locked_gen1_bundle, locked_r2_cfg, cache=shared_cache)
+    eng = TransferSotaEngine(locked_r6b_bundle, locked_r6b_cfg, cache=shared_cache)
     # Warm engine slightly so policy & fast-slow module are in realistic online state
     dev421 = load_east_splits()["dev421"]
     for sid in dev421[:6]:
@@ -470,8 +477,8 @@ def test_intra_shot_prefix_truncation_real_fault_shots(
     sig_full = read_signals("EAST", shot_id)
     sd_full = batch_extract(
         sig_full,
-        stride=locked_r2_cfg.stride,
-        source_scales=locked_gen1_bundle.source_scales,
+        stride=locked_r6b_cfg.stride,
+        source_scales=locked_r6b_bundle.source_scales,
         device_spec=eng.target_spec,
     )
     assert np.isfinite(sd_full.X).all(), f"Non-finite features on {shot_id} ({desc})"
@@ -499,8 +506,8 @@ def test_intra_shot_prefix_truncation_real_fault_shots(
         )
         sd_trunc = batch_extract(
             sig_trunc,
-            stride=locked_r2_cfg.stride,
-            source_scales=locked_gen1_bundle.source_scales,
+            stride=locked_r6b_cfg.stride,
+            source_scales=locked_r6b_bundle.source_scales,
             device_spec=eng.target_spec,
         )
         pred_trunc = eng._score_single_shot_causal(sd_trunc, rank)
@@ -523,64 +530,67 @@ def test_intra_shot_prefix_truncation_real_fault_shots(
 
 
 # ---------------------------------------------------------------------------
-# 4. Fast-Slow Decoupling & 5-Pathway Glass-Box Additivity on Real EAST Shots
+# 4. Fast-Slow Decoupling & 5-Component Glass-Box Additivity on Real EAST Shots
 # ---------------------------------------------------------------------------
 
 
 def test_fast_slow_decoupling_and_5pathway_additivity_real_east(
-    locked_r2_cfg: PhysSotaConfig,
-    locked_gen1_bundle: PhysSourceBundle,
+    locked_r6b_cfg: TransferSotaConfig,
+    locked_r6b_bundle: TransferSourceBundle,
     shared_cache: PhysicsFeatureCache,
 ) -> None:
-    """Verify slow-weight freeze during score_shot, fast neutral/S1-S3 freeze/reset, and exact 5-pathway sum."""
-    # Trigger a real target refit on dev421 so BOTH source_backbone AND target_backbone are active!
-    d = locked_r2_cfg.serialize()
-    d["fast_slow_overrides"] = {"min_support_per_class": 4, "refit_every_early": 10}
-    cfg = config_from_dict(d)
-    eng = PhysSotaEngine(locked_gen1_bundle, cfg, cache=shared_cache)
+    """Verify slow-weight freeze during score_shot, fast neutral/S1-S3 freeze/reset, and exact additive sum."""
+    # Trigger a real target refit on dev421 so J-TEXT core + inter-shot slow adapters are active!
+    d = locked_r6b_cfg.serialize()
+    ov = dict(d.get("transfer_overrides", {}))
+    ov.update({"min_support_per_class": 4, "refit_every_early": 10})
+    d["transfer_overrides"] = ov
+    cfg = transfer_config_from_dict(d)
+    eng = TransferSotaEngine(locked_r6b_bundle, cfg, cache=shared_cache)
     dev421 = load_east_splits()["dev421"]
 
     for sid in dev421[:22]:
         eng._step_shot(sid, is_warmup=False, capture_trace=False)
 
-    model: FastSlowModel = eng.model
-    assert model.version >= 1 and model.target_backbone is not None and model.target_mix > 0.0
+    model: TrueTransferFastSlowModel = eng.model
+    ia = model.inter_adapter
+    assert model.version >= 1
+    assert model.jtext_tree_fingerprint == eng._initial_tree_fp
 
     # Pick real EAST disruptive + safe shots (unseen by this mini-stream)
     test_sids = list(dev421[22:26])
     for sid in test_sids:
-        sd = shared_cache.extract("EAST", sid, source_scales=locked_gen1_bundle.source_scales, device_spec=eng.target_spec)
+        sd = shared_cache.extract("EAST", sid, source_scales=locked_r6b_bundle.source_scales, device_spec=eng.target_spec)
         assert len(sd.times_grid) > 20
 
         # Snapshot slow weights BEFORE score_shot()
-        w_before = model.combiner.w.copy()
-        b_before = float(model.combiner.bias)
-        wg_before = float(model.w_global)
-        src_hash_before = hashlib.sha256(
-            model.source_backbone.predict_shot(sd.X[:10])[0].tobytes()
-        ).hexdigest()
-        tgt_hash_before = hashlib.sha256(
-            model.target_backbone.predict_shot(sd.X[:10])[0].tobytes()
-        ).hexdigest()
+        w_before = ia.combiner.w.copy()
+        b_before = float(ia.combiner.bias)
+        wg_before = float(ia.w_global)
+        fp_before = model.jtext_tree_fingerprint
+        slow_before = ia.score_slow_components(sd.X[:10], need_shap=False)["slow_total_logit"].copy()
 
         # Run score_shot with realistic tau_watch
         out1 = model.score_shot(sd, ip_band=sd.ip_band, tau_watch=0.25)
         out2 = model.score_shot(sd, ip_band=sd.ip_band, tau_watch=0.25)
 
-        # (a) Slow weights MUST be bit-identical across score_shot()
-        np.testing.assert_array_equal(model.combiner.w, w_before)
-        assert float(model.combiner.bias) == b_before
-        assert float(model.w_global) == wg_before
-        assert hashlib.sha256(model.source_backbone.predict_shot(sd.X[:10])[0].tobytes()).hexdigest() == src_hash_before
-        assert hashlib.sha256(model.target_backbone.predict_shot(sd.X[:10])[0].tobytes()).hexdigest() == tgt_hash_before
+        # (a) Slow weights & frozen J-TEXT trees MUST be bit-identical across score_shot()
+        np.testing.assert_array_equal(ia.combiner.w, w_before)
+        assert float(ia.combiner.bias) == b_before
+        assert float(ia.w_global) == wg_before
+        assert model.jtext_tree_fingerprint == fp_before
+        np.testing.assert_array_equal(
+            ia.score_slow_components(sd.X[:10], need_shap=False)["slow_total_logit"],
+            slow_before,
+        )
 
         # (b) Fast weights start neutral, reset cleanly at shot end, and are reproducible across repeated calls
         ft = out1.fast_state_trace
         assert ft["started_neutral"] is True
         assert ft["reset_at_end"] is True
-        assert model.fast_module.is_neutral() is True
+        assert model.intra_adapter.is_neutral() is True
         np.testing.assert_array_equal(out1.total_logit, out2.total_logit)
-        np.testing.assert_array_equal(out1.fast_ood_logit, out2.fast_ood_logit)
+        np.testing.assert_array_equal(out1.intra_fast_delta, out2.intra_fast_delta)
 
         # (c) Fast weights freeze strictly during S1/S2/S3 (gate_trace == 0)
         gate_trace = np.asarray(ft["gate_trace"])
@@ -602,7 +612,6 @@ def test_fast_slow_decoupling_and_5pathway_additivity_real_east(
         assert np.all(gt_g[s123_idx] == 0)
         assert float(np.max(np.asarray(ft_g["ttt_delta_norm"])[s123_idx])) == 0.0
         assert float(np.max(np.asarray(ft_g["beta_delta_norm"])[s123_idx])) == 0.0
-        # Verify gamma_trace and beta_trace are strictly constant across all frozen steps after S0 ends
         first_frozen = int(s123_idx[0])
         if first_frozen + 1 < G:
             np.testing.assert_array_equal(
@@ -614,28 +623,15 @@ def test_fast_slow_decoupling_and_5pathway_additivity_real_east(
                 np.broadcast_to(ft_g["beta_trace"][first_frozen], (G - first_frozen - 1, N_PATHWAYS)),
             )
 
-        # (d) Exact additive 5-pathway glass-box decomposition matches total_logit (<1e-4)
-        w_p = out1.slow_weights[:N_PATHWAYS]
-        w_pair = out1.slow_weights[N_PATHWAYS : N_PATHWAYS + len(PAIRWISE_INDEX_PAIRS)]
-        w_ood = float(out1.slow_weights[-1])
-        r = out1.pathway_logits
-        r_pos = np.maximum(r, 0.0)
-        reconstructed_core = np.full(G, out1.bias, dtype=np.float64) + r @ w_p + w_ood * out1.fast_ood_logit
-        for idx_p, (p, q) in enumerate(PAIRWISE_INDEX_PAIRS):
-            reconstructed_core += w_pair[idx_p] * (r_pos[:, p] * r_pos[:, q])
-        reconstructed_core += out1.w_global * out1.global_interaction_logit
-        assert float(np.max(np.abs(out1.total_logit - reconstructed_core))) < 1e-9
-
-        # TreeSHAP 5-pathway attribution sum: bias + global_bias_contrib + sum(pathway_contrib) + sum(pairwise_contrib) + w_ood*fast_ood
-        reconstructed_shap = (
-            float(out1.bias)
-            + float(out1.global_bias_contrib)
-            + np.sum(out1.pathway_contrib, axis=1)
-            + np.sum(out1.pairwise_contrib, axis=1)
-            + w_ood * out1.fast_ood_logit
+        # (d) Exact additive transfer decomposition matches total_logit (<1e-9)
+        comp_sum = (
+            np.asarray(out1.jtext_core_logit, dtype=np.float64)
+            + np.asarray(out1.inter_leaf_delta, dtype=np.float64)
+            + np.asarray(out1.inter_residual_delta, dtype=np.float64)
+            + np.asarray(out1.proto_delta, dtype=np.float64)
+            + np.asarray(out1.intra_fast_delta, dtype=np.float64)
         )
-        shap_err = float(np.max(np.abs(out1.total_logit - reconstructed_shap)))
-        assert shap_err < 1e-4, f"Shot {sid}: 5-pathway TreeSHAP additivity error = {shap_err:.2e} (>= 1e-4)"
+        assert float(np.max(np.abs(out1.total_logit - comp_sum))) < 1e-9
 
 
 # ---------------------------------------------------------------------------
@@ -644,92 +640,84 @@ def test_fast_slow_decoupling_and_5pathway_additivity_real_east(
 
 
 def test_three_fold_oof_anti_leakage_proxy(
-    locked_r2_cfg: PhysSotaConfig,
-    locked_gen1_bundle: PhysSourceBundle,
+    locked_r6b_cfg: TransferSotaConfig,
+    locked_r6b_bundle: TransferSourceBundle,
     shared_cache: PhysicsFeatureCache,
 ) -> None:
-    """Instrument target_backbone & OOFScorer to prove recalibrate() NEVER scores training shots in-sample."""
-    d = locked_r2_cfg.serialize()
-    d["fast_slow_overrides"] = {"min_support_per_class": 4, "refit_every_early": 10}
-    cfg = config_from_dict(d)
-    eng = PhysSotaEngine(locked_gen1_bundle, cfg, cache=shared_cache)
+    """Instrument TrueTransferOOFScorer to prove recalibrate() NEVER scores buffered training shots in-sample."""
+    d = locked_r6b_cfg.serialize()
+    ov = dict(d.get("transfer_overrides", {}))
+    ov.update({"min_support_per_class": 4, "refit_every_early": 10})
+    d["transfer_overrides"] = ov
+    cfg = transfer_config_from_dict(d)
+    eng = TransferSotaEngine(locked_r6b_bundle, cfg, cache=shared_cache)
 
     dev421 = load_east_splits()["dev421"]
-    # Run enough real EAST shots to trigger a 3-fold OOF refit with buffered normals
     refit_seen = False
     for sid in dev421[:26]:
         _, sco, _ = eng._step_shot(sid, is_warmup=False, capture_trace=False)
         if sco["refit_happened"]:
             refit_seen = True
-            if len(eng.model._oof_models) == 3 and len(eng.policy._normals) >= 6:
+            if len(eng.model.inter_adapter._oof_leaf_cals) == 3 and len(eng.policy._normals) >= 6:
                 break
 
-    model: FastSlowModel = eng.model
+    model: TrueTransferFastSlowModel = eng.model
+    ia = model.inter_adapter
     assert refit_seen, "Expected at least one periodic refit"
-    assert model.target_backbone is not None
-    assert len(model._oof_models) == 3, f"Expected 3-fold OOF models, got {len(model._oof_models)}"
-    for k, fm in enumerate(model._oof_models):
-        assert fm is not None
-        assert fm is not model.target_backbone, f"OOF fold {k} aliased full target_backbone!"
+    assert len(ia._oof_leaf_cals) == 3, f"Expected 3-fold OOF leaf calibrators, got {len(ia._oof_leaf_cals)}"
+    for k, lc in enumerate(ia._oof_leaf_cals):
+        assert lc is not None
+        assert lc is not ia.leaf_cal, f"OOF fold {k} aliased full leaf_cal!"
 
     # Verify buffered normals have training shot_ids present in _oof_fold_map
     buffered_sids = [int(e.shot_id) for e in eng.policy._normals if e.shot_id is not None]
-    training_sids_in_buffer = [s for s in buffered_sids if s in model._oof_fold_map]
+    training_sids_in_buffer = [s for s in buffered_sids if s in ia._oof_fold_map]
     assert len(training_sids_in_buffer) >= 5, "Need buffered training normal shots to test OOF routing"
 
-    # Spy on full target_backbone AND OOFScorer._score_blended_oof
-    oof_scorer: OOFScorer = model.make_oof_scorer()
-    in_sample_calls: List[str] = []
-    oof_fold_calls: List[int] = []
-    unseen_full_calls: List[int] = []
+    oof_scorer: TrueTransferOOFScorer = model.make_oof_scorer()
+    oof_fold_calls: list[int] = []
+    unseen_full_calls: list[int] = []
 
-    orig_tgt_seg = model.target_backbone.predict_segments
-    orig_tgt_shot = model.target_backbone.predict_shot
+    orig_bucket = oof_scorer._score_bucket
 
-    def _spy_tgt_seg(*args: Any, **kwargs: Any) -> Any:
-        in_sample_calls.append("predict_segments")
-        return orig_tgt_seg(*args, **kwargs)
-
-    def _spy_tgt_shot(*args: Any, **kwargs: Any) -> Any:
-        in_sample_calls.append("predict_shot")
-        return orig_tgt_shot(*args, **kwargs)
-
-    orig_blend = oof_scorer._score_blended_oof
-
-    def _spy_blend(tgt_backbone: Any, X: np.ndarray, seg_slices: Any) -> np.ndarray:
-        if tgt_backbone is model.target_backbone:
+    def _spy_bucket(
+        X: np.ndarray,
+        *,
+        seg_slices: Any,
+        leaf_cal_override: Any,
+        res_override: Any,
+    ) -> np.ndarray:
+        if leaf_cal_override is None or leaf_cal_override is ia.leaf_cal:
             unseen_full_calls.append(len(X))
         else:
-            fold_idx = [i for i, fm in enumerate(model._oof_models) if fm is tgt_backbone]
-            assert len(fold_idx) == 1, "Expected exact OOF fold model instance"
+            fold_idx = [i for i, lc in enumerate(ia._oof_leaf_cals) if lc is leaf_cal_override]
+            assert len(fold_idx) == 1, "Expected exact OOF fold leaf calibrator instance"
             oof_fold_calls.append(fold_idx[0])
-        return orig_blend(tgt_backbone, X, seg_slices)
+        return orig_bucket(
+            X,
+            seg_slices=seg_slices,
+            leaf_cal_override=leaf_cal_override,
+            res_override=res_override,
+        )
 
-    model.target_backbone.predict_segments = _spy_tgt_seg  # type: ignore[method-assign]
-    model.target_backbone.predict_shot = _spy_tgt_shot  # type: ignore[method-assign]
-    oof_scorer._score_blended_oof = _spy_blend  # type: ignore[method-assign]
+    oof_scorer._score_bucket = _spy_bucket  # type: ignore[method-assign]
 
-    try:
-        # Execute T5_triple_oof_pid.recalibrate()!
-        n_updated = eng.policy.recalibrate(oof_scorer, int(model.version))
-        assert n_updated == len(buffered_sids)
-        # ZERO calls to in-sample full target_backbone on buffered training shots!
-        assert len(in_sample_calls) == 0, f"OOF LEAK: target_backbone called during recalibrate(): {in_sample_calls}"
-        assert len(unseen_full_calls) == 0, f"OOF LEAK: full target_backbone routed during recalibrate(): {unseen_full_calls}"
-        assert len(oof_fold_calls) >= 2, "Expected buffered normals routed across multiple OOF folds"
+    # Execute T6_smooth_oof_logit_pid.recalibrate()!
+    n_updated = eng.policy.recalibrate(oof_scorer, int(model.version))
+    assert n_updated == len(buffered_sids)
+    # ZERO calls to in-sample full adapter on buffered training shots!
+    assert len(unseen_full_calls) == 0, f"OOF LEAK: full adapter routed during recalibrate(): {unseen_full_calls}"
+    assert len(oof_fold_calls) >= 2, "Expected buffered normals routed across multiple OOF folds"
 
-        # Mode A single-shot check: buffered training shot_id MUST NOT hit target_backbone
-        sample_train_sid = training_sids_in_buffer[0]
-        sd_tr = shared_cache.extract("EAST", sample_train_sid, source_scales=locked_gen1_bundle.source_scales, device_spec=eng.target_spec)
-        _ = oof_scorer(sd_tr, sample_train_sid)
-        assert len(in_sample_calls) == 0, "OOF LEAK in Mode A for buffered training shot_id!"
+    # Mode A single-shot check: buffered training shot_id MUST NOT hit full adapter
+    sample_train_sid = training_sids_in_buffer[0]
+    sd_tr = shared_cache.extract("EAST", sample_train_sid, source_scales=locked_r6b_bundle.source_scales, device_spec=eng.target_spec)
+    _ = oof_scorer(sd_tr, sample_train_sid)
+    assert len(unseen_full_calls) == 0, "OOF LEAK in Mode A for buffered training shot_id!"
 
-        # Control check: a genuinely UNSEEN shot_id (-999999) DOES use full target_backbone
-        _ = oof_scorer(sd_tr, -999999)
-        assert "predict_segments" in in_sample_calls and len(unseen_full_calls) == 1
-    finally:
-        model.target_backbone.predict_segments = orig_tgt_seg  # type: ignore[method-assign]
-        model.target_backbone.predict_shot = orig_tgt_shot  # type: ignore[method-assign]
+    # Control check: a genuinely UNSEEN shot_id (-999999) DOES use full adapter
+    _ = oof_scorer(sd_tr, -999999)
+    assert len(unseen_full_calls) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -737,13 +725,8 @@ def test_three_fold_oof_anti_leakage_proxy(
 # ---------------------------------------------------------------------------
 
 
-def test_cross_tokamak_invariance_and_split_disjointness(
-    locked_r2_cfg: PhysSotaConfig,
-    locked_gen1_bundle: PhysSourceBundle,
-    shared_cache: PhysicsFeatureCache,
-) -> None:
-    """Verify end-to-end invariance to qa_proxy*1.454, StartTime+17.5s, 3rd TokamakSpec, and split disjointness."""
-    # (a) Split disjointness across ALL EAST & J-TEXT splits
+def test_east_and_jtext_split_disjointness() -> None:
+    """Feature-agnostic split disjointness across ALL 2,953 EAST & J-TEXT splits."""
     east_splits = load_east_splits()
     dev421 = set(east_splits["dev421"])
     s1 = set(east_splits["S1_unseen2172"])
@@ -763,17 +746,26 @@ def test_cross_tokamak_invariance_and_split_disjointness(
     jt_tr, jt_va, jt_te = set(jt_splits["train"]), set(jt_splits["val"]), set(jt_splits["test"])
     assert jt_tr.isdisjoint(jt_va) and jt_tr.isdisjoint(jt_te) and jt_va.isdisjoint(jt_te)
 
-    # (b) End-to-end qa_proxy * 1.454 & StartTime + 17.5s exact invariance through locked r2_gen engine
-    eng = PhysSotaEngine(locked_gen1_bundle, locked_r2_cfg, cache=shared_cache)
+
+def test_cross_tokamak_invariance_and_split_disjointness(
+    locked_r6b_cfg: TransferSotaConfig,
+    locked_r6b_bundle: TransferSourceBundle,
+    shared_cache: PhysicsFeatureCache,
+) -> None:
+    """Verify end-to-end invariance to qa_proxy*1.454, StartTime+17.5s, 3rd TokamakSpec, and split disjointness."""
+    test_east_and_jtext_split_disjointness()
+
+    # (b) End-to-end qa_proxy * 1.454 & StartTime + 17.5s exact invariance through locked r6b_sota engine
+    eng = TransferSotaEngine(locked_r6b_bundle, locked_r6b_cfg, cache=shared_cache)
     sig_orig = read_signals("EAST", 54006)
-    sd_orig = batch_extract(sig_orig, stride=STRIDE, source_scales=locked_gen1_bundle.source_scales, device_spec=eng.target_spec)
+    sd_orig = batch_extract(sig_orig, stride=STRIDE, source_scales=locked_r6b_bundle.source_scales, device_spec=eng.target_spec)
     pred_orig = eng._score_single_shot_causal(sd_orig, rank=1)
 
     # 1.454x qa_proxy scaling -> bit-identical predictions
     vals_qa = sig_orig.values.copy()
     vals_qa[:, IDX_QA_PROXY] = (vals_qa[:, IDX_QA_PROXY].astype(np.float64) * 1.454).astype(np.float32)
     sig_qa = replace(sig_orig, values=vals_qa)
-    sd_qa = batch_extract(sig_qa, stride=STRIDE, source_scales=locked_gen1_bundle.source_scales, device_spec=eng.target_spec)
+    sd_qa = batch_extract(sig_qa, stride=STRIDE, source_scales=locked_r6b_bundle.source_scales, device_spec=eng.target_spec)
     pred_qa = eng._score_single_shot_causal(sd_qa, rank=1)
     np.testing.assert_array_equal(pred_qa["risk_out"].total_logit, pred_orig["risk_out"].total_logit)
     assert pred_qa["alarm_time"] == pred_orig["alarm_time"]
@@ -782,7 +774,7 @@ def test_cross_tokamak_invariance_and_split_disjointness(
     # +17.5s attr StartTime shift -> bit-identical logits & exact +17.5s alarm_time
     shift_s = 17.5
     sig_shift = replace(sig_orig, times=sig_orig.times + shift_s, start_time=sig_orig.start_time + shift_s)
-    sd_shift = batch_extract(sig_shift, stride=STRIDE, source_scales=locked_gen1_bundle.source_scales, device_spec=eng.target_spec)
+    sd_shift = batch_extract(sig_shift, stride=STRIDE, source_scales=locked_r6b_bundle.source_scales, device_spec=eng.target_spec)
     pred_shift = eng._score_single_shot_causal(sd_shift, rank=1)
     np.testing.assert_array_equal(pred_shift["risk_out"].total_logit, pred_orig["risk_out"].total_logit)
     assert pred_shift["alarm_idx"] == pred_orig["alarm_idx"]
@@ -855,18 +847,17 @@ def test_cross_tokamak_invariance_and_split_disjointness(
         meta={},
     )
 
-    sd_e = batch_extract(sig_e, stride=STRIDE, source_scales=locked_gen1_bundle.source_scales, device_spec=east_spec)
-    sd_3 = batch_extract(sig_3, stride=STRIDE, source_scales=locked_gen1_bundle.source_scales, device_spec=third_spec)
+    sd_e = batch_extract(sig_e, stride=STRIDE, source_scales=locked_r6b_bundle.source_scales, device_spec=east_spec)
+    sd_3 = batch_extract(sig_3, stride=STRIDE, source_scales=locked_r6b_bundle.source_scales, device_spec=third_spec)
     assert np.isfinite(sd_3.X).all()
     assert sd_3.ip_band == sd_e.ip_band == "mid"
     assert float(np.max(np.abs(sd_3.X - sd_e.X))) < 5e-3
 
-    # End-to-end locked r2_gen model inference on 3rd TokamakSpec
-    eng_3 = PhysSotaEngine(locked_gen1_bundle, locked_r2_cfg, cache=shared_cache, target_spec=third_spec)
+    # End-to-end locked r6b_sota model inference on 3rd TokamakSpec
+    eng_3 = TransferSotaEngine(locked_r6b_bundle, locked_r6b_cfg, cache=shared_cache, target_spec=third_spec)
     p_e = eng._score_single_shot_causal(sd_e, rank=1)
     p_3 = eng_3._score_single_shot_causal(sd_3, rank=1)
     assert np.isfinite(p_3["risk_out"].total_logit).all()
-    # Predictions must remain tightly correlated & invariant on the unseen 3rd tokamak!
     corr = float(np.corrcoef(p_e["risk_out"].total_logit, p_3["risk_out"].total_logit)[0, 1])
     max_logit_diff = float(np.max(np.abs(p_e["risk_out"].total_logit - p_3["risk_out"].total_logit)))
     assert corr > 0.999, f"3rd-tokamak end-to-end logit correlation dropped: {corr:.6f}"
@@ -879,19 +870,19 @@ def test_cross_tokamak_invariance_and_split_disjointness(
 
 
 def test_realtime_streaming_parity_and_latency(
-    locked_r2_cfg: PhysSotaConfig,
-    locked_gen1_bundle: PhysSourceBundle,
+    locked_r6b_cfg: TransferSotaConfig,
+    locked_r6b_bundle: TransferSourceBundle,
     shared_cache: PhysicsFeatureCache,
 ) -> None:
     """Verify 1 kHz OnlinePhysicsExtractor parity and real-time single-step scoring latency."""
     sig = read_signals("EAST", 53825)
     n_bench = min(len(sig.times), 1000)
-    scales = locked_gen1_bundle.source_scales
+    scales = locked_r6b_bundle.source_scales
     spec = get_tokamak_spec("EAST")
 
-    # Warm up Numba JIT & LightGBM model
-    eng = PhysSotaEngine(locked_gen1_bundle, locked_r2_cfg, cache=shared_cache)
-    model: FastSlowModel = eng.model
+    # Warm up Numba JIT & locked r6b_sota foundation
+    eng = TransferSotaEngine(locked_r6b_bundle, locked_r6b_cfg, cache=shared_cache)
+    model: TrueTransferFastSlowModel = eng.model
     ext_warm = OnlinePhysicsExtractor(source_scales=scales, stride=STRIDE, device_spec=spec)
     for i in range(40):
         ext_warm.push(
@@ -900,12 +891,12 @@ def test_realtime_streaming_parity_and_latency(
             sig.available[i],
             (bool(sig.masks["bt_valid"][i]), bool(sig.masks["ciii_valid"][i]), bool(sig.masks["mir_active"][i])),
         )
-    _ = model.source_backbone.predict_shot(np.zeros((1, N_FEATURES), dtype=np.float32))
+    _ = model.inter_adapter.score_slow_components(np.zeros((1, N_FEATURES), dtype=np.float32), need_shap=False)
 
     # Measure sample-by-sample OnlinePhysicsExtractor latency & collect grid vectors
     ext = OnlinePhysicsExtractor(source_scales=scales, stride=STRIDE, device_spec=spec)
-    step_ms: List[float] = []
-    grid_rows: List[np.ndarray] = []
+    step_ms: list[float] = []
+    grid_rows: list[np.ndarray] = []
     for i in range(n_bench):
         t0 = time.perf_counter()
         out = ext.push(
@@ -931,13 +922,11 @@ def test_realtime_streaming_parity_and_latency(
     X_online = np.stack(grid_rows, axis=0)
     np.testing.assert_allclose(X_online, sd_batch.X, rtol=1e-6, atol=1e-6)
 
-    # Single-step locked r2_gen model scoring latency (on grid steps, every 5 ms)
-    score_step_ms: List[float] = []
+    # Single-step locked r6b_sota scoring latency (on grid steps, every 5 ms)
+    score_step_ms: list[float] = []
     for g in range(len(X_online)):
         t0 = time.perf_counter()
-        raw_p, _, g_l = model.source_backbone.predict_shot(X_online[g : g + 1])
-        _, _, _ = model.combiner.predict(raw_p, np.zeros(1, dtype=np.float64))
-        _ = float(model.w_global) * g_l
+        _ = model.inter_adapter.score_slow_components(X_online[g : g + 1], need_shap=False)
         score_step_ms.append((time.perf_counter() - t0) * 1000.0)
 
     ext_p50 = float(np.median(step_ms))

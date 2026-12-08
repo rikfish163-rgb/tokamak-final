@@ -1,0 +1,67 @@
+{
+  "locked_at_utc": "2026-12-08T00:47:48Z",
+  "selected_from": "J-TEXT_val_only_0_EAST_peeking",
+  "horizon_ms": 20,
+  "stride": 5,
+  "seed": 137,
+  "checkpoint_path": "/home/dianrobot/Fuison-final/code/phys_sota/results_transformer_v8_wm/checkpoints/phystt_wm_h20_jtext.pt",
+  "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+  "frozen_backbone_fingerprint": "9757519adb1e6e375c112bd5942468efaeca048117ca5a849f2c346a82b1621d",
+  "source_sweep_sha256": "50572794a66bcdfc3b2fb9b31258e2dc5309ee75ce9de82d00deffd080c22ecc",
+  "study_config": {
+    "name": "phystt_wm_h20_s5_M3_full_wm_dual",
+    "ablation_mode": "M3_full_wm_dual",
+    "horizon_ms": 20,
+    "stride": 5,
+    "use_jtext_core": true,
+    "use_fast_intra": true,
+    "use_slow_inter": true,
+    "use_slow_lora": true,
+    "use_slow_head": true,
+    "use_rsi_warm_prior": true,
+    "policy_name": "T6_smooth_oof_logit_pid",
+    "model_overrides": {
+      "horizon_ms": 20,
+      "stride": 5,
+      "seed": 137
+    },
+    "threshold_overrides": {
+      "alpha_target": 0.158,
+      "alpha_ceiling": 0.182,
+      "ewma_tau_ms": 0.0,
+      "use_regime_bands": false
+    },
+    "source_device": "J-TEXT",
+    "target_device": "EAST",
+    "deadline_ms": 30.0,
+    "near_upper_ms": 3000.0,
+    "seed": 137
+  },
+  "study_config_sha256": "01d34bae73529c61e3cdd9122033ba1a448ad62cdeafa01780ca0e6d63517c9f",
+  "jtext_val_m0": {
+    "D": 80,
+    "N": 80,
+    "operational_tpr": 0.8875,
+    "fpr": 0.1875,
+    "timely_auroc": 0.87765625,
+    "pauc10_shen": 0.2796875,
+    "tpr_at_10pct": 0.75,
+    "tpr_at_15pct": 0.8125,
+    "wm_huber_loss": 2.2760062143206596,
+    "ttt_n_params_max": 0,
+    "ttt_delta_l2_mean": 0.0
+  },
+  "jtext_val_m1": {
+    "D": 80,
+    "N": 80,
+    "operational_tpr": 0.9125,
+    "fpr": 0.3375,
+    "timely_auroc": 0.85171875,
+    "pauc10_shen": 0.22656250000000003,
+    "tpr_at_10pct": 0.525,
+    "tpr_at_15pct": 0.6625,
+    "wm_huber_loss": 2.2760062143206596,
+    "ttt_n_params_max": 69972,
+    "ttt_delta_l2_mean": 0.004747254203994874
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "tag": "r3_v2",
+  "cache_version": "phys43_transfer",
+  "n_features": 43,
+  "source_summary": {
+    "tag": "r3_v2",
+    "cache_version": "phys43_transfer",
+    "n_features": 43,
+    "scales_fingerprint": "c7007a90e592",
+    "jtext_tree_fingerprint": "e660d94d07fd21d97048ef25",
+    "param_count": 12627,
+    "train_seconds": 13.389215556999261,
+    "tau_val_q85": 0.5188929725050175,
+    "fit_info": {
+      "arch_name": "true_transfer",
+      "n_source_shots": 1353,
+      "n_source_disrupt": 188,
+      "n_source_normal": 1165,
+      "fls_median_onset_ms": 125.0,
+      "param_count": 12627,
+      "jtext_tree_fingerprint": "e660d94d07fd21d97048ef25",
+      "prior_bias": 0.3070523865121969,
+      "prior_pathway_weights": [
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05
+      ],
+      "w_global": 0.8540519192499837
+    },
+    "jtext_val_gt30ms": {
+      "timely_auroc": 0.87359375,
+      "pauc10_shen": 0.34375,
+      "operational_tpr": 0.8,
+      "fpr": 0.175
+    },
+    "jtext_test_gt30ms": {
+      "timely_auroc": 0.8399173553719008,
+      "pauc10_shen": 0.459504132231405,
+      "operational_tpr": 0.7909090909090909,
+      "fpr": 0.2909090909090909
+    },
+    "jtext_test_gt10ms": {
+      "timely_auroc": 0.8704958677685951,
+      "pauc10_shen": 0.5396694214876033,
+      "operational_tpr": 0.8454545454545455,
+      "fpr": 0.2909090909090909
+    }
+  },
+  "causality": {
+    "cross_shot_exact_match": true,
+    "intra_shot_max_diff": 0.0,
+    "fast_hygiene_violations": 0,
+    "jtext_tree_fingerprint_immutable": true,
+    "component_additivity_max_err": 5.551115123125783e-17,
+    "tested_cuts": [
+      {
+        "t_cut": 10,
+        "g_cut": 2,
+        "score_max_diff": 0.0,
+        "jtext_max_diff": 0.0
+      },
+      {
+        "t_cut": 20,
+        "g_cut": 4,
+        "score_max_diff": 0.0,
+        "jtext_max_diff": 0.0
+      },
+      {
+        "t_cut": 25,
+        "g_cut": 5,
+        "score_max_diff": 0.0,
+        "jtext_max_diff": 0.0
+      },
+      {
+        "t_cut": 65,
+        "g_cut": 13,
+        "score_max_diff": 0.0,
+        "jtext_max_diff": 0.0
+      },
+      {
+        "t_cut": 180,
+        "g_cut": 36,
+        "score_max_diff": 0.0,
+        "jtext_max_diff": 0.0
+      }
+    ]
+  },
+  "rss_mb": 891.953125
+}

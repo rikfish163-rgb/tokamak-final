@@ -52,6 +52,7 @@ POLICY_NAMES: Tuple[str, ...] = (
     "T3_triple_phys",
     "T4_oof_pid",
     "T5_triple_oof_pid",
+    "T6_smooth_oof_logit_pid",
 )
 
 
@@ -98,6 +99,7 @@ class ThresholdConfig:
     cusum_decay: float = 0.90  # Soft decay factor in S0 Safe
     cusum_drift_k: float = 0.05  # Soft drift subtraction in S0 Safe (in sigma units)
     cusum_min_dwell: int = 4  # Min contiguous/active S1/S2 steps before S1 slow-ramp branch can fire
+    cusum_max_excess_sigma: float = 2.50  # Cap M_cusum above tau_warn so 5s drifts never blow up conformal quantiles
     d_warn: int = 2  # Confirmation steps in S2 (floor = tau_watch)
     d_crit: int = 1  # Fast-Emergency confirmation steps in S3 (0-5 ms at stride=5)
     min_coh_emerg: float = 1.00  # Multi-pathway coherence required for S3 fast escape
@@ -106,11 +108,15 @@ class ThresholdConfig:
     vde_boost_gain: float = 0.95  # Max VDE fast-emergency lift in sigma units (when q >= tau_watch)
     vde_direct_crit: float = 3.00  # T3 direct physics VDE runaway trigger threshold
     vde_coh_min: float = 0.0  # Allow pure vertical VDEs to trigger S3_vde (jointly calibrated in M(t)!)
+    vde_gamma_floor: float = 1.20  # Optional exponential VDE growth rate floor (opt-in via vde_gamma_gain > 0)
+    vde_gamma_gain: float = 0.0  # Opt-in VDE gamma fast-escape lift in sigma units (0.0 = backward-compatible default)
 
     # T4 & T5: Dynamic 3-Fold OOF Conformal PID
     use_regime_bands: bool = True  # True = EB-shrunk per-Ip-band mode; False = NP global mode
     decay_halflife: float = 72.0  # Normal-shot exponential half-life for conformal window
     source_prior_weight: float = 4.0  # Smooth Shot-1..8 source-prior blending mass
+    cold_start_smooth_n: int = 12  # Smooth outlier-protected cold-start conformal window for Shots 1..12
+    cold_start_peak_cap_sigma: float = 3.50  # Winsorize single extreme normal outlier during cold-start only
     band_min_n: int = 12
     band_shrink_k: float = 18.0
     pid_kp: float = 0.040
@@ -132,6 +138,28 @@ class ThresholdConfig:
     recal_n_segments: int = 6
     recal_seg_len: int = 24
     sigma_floor: float = 0.35
+
+    # T6: Smooth 3-Point Kernel OOF Conformal + Bounded Logit-Space PI + Non-Refit Slew Clamp (r6_sota)
+    t6_ewma_tau_ms: float = 0.0  # Zero smoothing lag preserving 5ms fast-VDE onset
+    t6_delta_hyst: float = 0.35  # Leaky hysteresis floor (tau_warn - 0.35)
+    t6_watch_sigma: float = 0.55  # S1_WATCH freeze band below tau_warn for intra-shot safety
+    t6_d_warn: int = 2  # Sustained confirmation steps in S2
+    t6_margin_fast: float = 2.00  # Single-step S3_fast_escape margin above tau_warn
+    t6_min_coh_emerg: float = 0.0  # Unblocked single-pathway fast escape (no harsh coh>=1.0 lock)
+    t6_s3_peak_cap_sigma: float = 0.65  # Cap S3 margin above tau_warn so conformal buffer has ZERO right tail
+    t6_quantile_smooth_delta: float = 0.015  # 3-point kernel quantile 0.25*Q(a-d)+0.50*Q(a)+0.25*Q(a+d)
+    t6_decay_halflife: float = 64.0  # Normal-shot exponential half-life
+    t6_alpha_min: float = 0.10  # Narrow integral-only quantile floor (prevents sparse tail jumps!)
+    t6_alpha_max: float = 0.22  # Narrow integral-only quantile ceiling
+    t6_alpha_ki: float = 0.008  # Gentle integral quantile shift
+    t6_logit_kp: float = 0.04  # Smooth proportional logit PI gain (kd=0.0!)
+    t6_logit_ki: float = 0.07  # Smooth integral logit PI gain
+    t6_logit_max: float = 1.20  # Hard bound on additive logit PI correction
+    t6_pid_gamma: float = 0.95  # Integral leak factor
+    t6_pid_i_max: float = 3.50  # Anti-windup saturation scale
+    t6_ceil_mult: float = 1.25  # Gentle P-gain boost when 40-shot FPR > alpha_ceiling
+    t6_max_step_dthr: float = 0.25  # Non-refit per-shot slew clamp (unrestricted after recalibrate!)
+    t6_use_vde_escape: bool = True  # Clean bounded S3_vde fast-escape lift
 
     def serialize(self) -> Dict[str, Any]:
         return asdict(self)
@@ -906,7 +934,9 @@ def evaluate_triple_state_machine(
                 cusum_dwell = 0
 
         if cusum_dwell >= int(cfg.cusum_min_dwell) and qi >= tau_watch:
-            m_cusum = tau_watch + cusum / h_c
+            m_cusum_raw = tau_watch + cusum / h_c
+            cap_sig = float(getattr(cfg, "cusum_max_excess_sigma", 2.50))
+            m_cusum = min(m_cusum_raw, tau_warn + cap_sig * sig) if cap_sig > 0.0 else m_cusum_raw
         else:
             m_cusum = SENTINEL
 
@@ -1170,11 +1200,21 @@ class _OOFConformalPIDMixin(BaseThresholdPolicy):
 
         east_peaks = np.array([e.peak for e in self._normals], dtype=np.float64)
         east_w = self._decay_weights(self._normals)
+        cs_n = max(0, int(getattr(self.cfg, "cold_start_smooth_n", 12)))
+        cs_cap = float(getattr(self.cfg, "cold_start_peak_cap_sigma", 3.50))
+        if n_east < cs_n and cs_cap > 0.0:
+            # Cold-start outlier protection: prevent a single early outlier normal shot from
+            # inflating the finite-sample conformal quantile to thr=5..60 on Shots 1..12!
+            ref_med = float(np.median(np.concatenate([self.source_peaks, east_peaks])))
+            ref_sig = max(self._sigma_src, _robust_spread(east_peaks, floor=self.cfg.sigma_floor))
+            east_peaks = np.minimum(east_peaks, ref_med + cs_cap * ref_sig)
+
         prior_mass = self.cfg.source_prior_weight * math.exp(
             -n_east / max(4.0, float(self.cfg.source_prior_weight))
         )
-        if prior_mass > 0.25 and self.current_version == 0:
-            w_src = np.full(len(self.source_peaks), prior_mass / len(self.source_peaks), dtype=np.float64)
+        if (prior_mass > 0.25 or n_east < cs_n) and self.current_version == 0:
+            eff_prior_mass = max(prior_mass, 0.35 * max(0, cs_n - n_east) / max(cs_n, 1))
+            w_src = np.full(len(self.source_peaks), eff_prior_mass / len(self.source_peaks), dtype=np.float64)
             vals = np.concatenate([self.source_peaks, east_peaks])
             wts = np.concatenate([w_src, east_w])
             q_val, n_eff = weighted_conformal_quantile(vals, wts, alpha_eff)
@@ -1661,6 +1701,429 @@ class T5TripleOOFConformalPIDPolicy(_OOFConformalPIDMixin):
 
 
 # ---------------------------------------------------------------------------
+# T6: Smooth 3-Point Kernel OOF Conformal + Bounded Logit-Space PI (r6_sota)
+# ---------------------------------------------------------------------------
+
+
+def evaluate_t6_state_machine(
+    times: np.ndarray,
+    q_smooth: np.ndarray,
+    vde_power: np.ndarray,
+    coherence: np.ndarray,
+    *,
+    tau_warn: float,
+    sigma_ref: float,
+    cfg: ThresholdConfig,
+    vde_gamma: Optional[np.ndarray] = None,
+) -> Tuple[Optional[int], np.ndarray, np.ndarray, str]:
+    """Strictly causal T6 2-tier hysteresis + bounded S3 fast-escape state machine (NO S1_cusum!).
+
+    Retains `S0_SAFE` / `S1_WATCH` strictly to freeze intra-shot fast weights (`state != S0_SAFE`)
+    and hold the leaky hysteresis band (`delta_hyst = 0.35`, `d_warn = 2`), while removing `S1_cusum`
+    false-alarm & right-tail inflation completely. `S3_emerg` / `S3_vde` provide 0-5ms fast escape
+    capped at `tau_warn + t6_s3_peak_cap_sigma * sigma_ref` inside `composite_margin`.
+
+    Exact parity guarantee: `alarm_idx is not None  <==>  max(composite_margin) >= tau_warn`.
+    """
+    n = len(q_smooth)
+    states = np.zeros(n, dtype=np.int8)
+    margin = np.full(n, SENTINEL, dtype=np.float64)
+    if n == 0:
+        return None, states, margin, "none"
+
+    sig = max(float(sigma_ref), float(cfg.sigma_floor))
+    delta_hyst = max(0.0, float(cfg.t6_delta_hyst))
+    tau_hyst = float(tau_warn) - delta_hyst
+    tau_watch = float(tau_warn) - max(delta_hyst, float(cfg.t6_watch_sigma) * sig)
+    margin_fast = max(0.10, float(cfg.t6_margin_fast))
+    tau_crit = float(tau_warn) + margin_fast
+    cap_s3 = max(0.05, float(cfg.t6_s3_peak_cap_sigma) * sig)
+
+    d_warn = max(1, int(cfg.t6_d_warn))
+    q_confirm_env = _running_min_window(q_smooth, d_warn)
+    vg_arr = _sanitize_aux_1d(vde_gamma, n) if vde_gamma is not None else None
+    vg_gain = float(getattr(cfg, "vde_gamma_gain", 0.0))
+    vg_floor = float(getattr(cfg, "vde_gamma_floor", 1.20))
+
+    confirm_cnt = 0
+    alarm_idx: Optional[int] = None
+    trigger_branch = "none"
+
+    for i in range(n):
+        qi = float(q_smooth[i])
+        vdei = float(vde_power[i])
+        cohi = float(coherence[i])
+
+        # --- S2 Confirm branch (leaky hysteresis with floor = tau_hyst, d_warn = 2) ---
+        if qi >= tau_warn:
+            confirm_cnt += 1
+        elif qi < tau_hyst:
+            confirm_cnt = max(0, confirm_cnt - 1)
+        m_confirm = float(q_confirm_env[i])
+        if confirm_cnt >= d_warn and m_confirm < tau_warn and qi >= tau_warn:
+            m_confirm = qi
+
+        # --- S3 Fast-Escape (`d_crit = 1`, 0-5ms) + Clean Bounded S3_vde ---
+        coh_ok = (cohi >= float(cfg.t6_min_coh_emerg)) or (qi >= tau_crit + 0.50 * sig)
+        vde_lift = 0.0
+        if cfg.t6_use_vde_escape and qi >= tau_watch:
+            vde_excess = max(0.0, vdei - float(cfg.vde_power_floor))
+            if vde_excess > 0.0:
+                vde_lift += float(cfg.vde_boost_gain) * sig * math.tanh(
+                    vde_excess / max(float(cfg.vde_power_scale), 0.1)
+                )
+            if vg_arr is not None and vg_gain > 0.0:
+                vg_excess = max(0.0, float(vg_arr[i]) - vg_floor)
+                if vg_excess > 0.0:
+                    vde_lift += vg_gain * sig * math.tanh(vg_excess / 1.5)
+
+        if coh_ok or vde_lift > 0.0:
+            m_emerg_raw = qi + vde_lift - margin_fast
+            m_emerg = min(m_emerg_raw, float(tau_warn) + cap_s3)
+        else:
+            m_emerg = SENTINEL
+
+        m_tot = max(m_confirm, m_emerg)
+        margin[i] = m_tot
+
+        # Discrete state S0..S3 (intra-shot fast weights unlock ONLY in STATE_S0_SAFE!)
+        if (qi >= tau_crit and coh_ok) or (m_emerg >= tau_warn):
+            states[i] = STATE_S3_EMERGENCY
+        elif qi >= tau_warn:
+            states[i] = STATE_S2_CONFIRM
+        elif qi >= tau_watch:
+            states[i] = STATE_S1_WATCH
+        else:
+            states[i] = STATE_S0_SAFE
+
+        if alarm_idx is None and m_tot >= tau_warn:
+            alarm_idx = i
+            if m_emerg >= m_confirm:
+                trigger_branch = "S3_vde" if vde_lift > 0.0 else "S3_emerg"
+            else:
+                trigger_branch = "S2_confirm"
+
+    return alarm_idx, states, margin, trigger_branch
+
+
+class T6SmoothOOFLogitPIDPolicy(_OOFConformalPIDMixin):
+    """Smooth 3-Point Kernel OOF Conformal + Bounded Logit-Space PI + Non-Refit Slew Clamp.
+
+    Eliminates T5's `-3.10 pp` ROC-to-OpTPR conversion gap by:
+      1. Removing `S1_cusum` false-alarm & right-tail inflation (keeping `S0/S1` strictly for
+         intra-shot freezing + leaky hysteresis `delta_hyst=0.35, d_warn=2, ewma=0.0`).
+      2. Capping `S3_emerg` / `S3_vde` fast-escape margin at `tau_warn + 0.65 * sigma_oof` so the
+         conformal calibration buffer never develops a heavy right tail.
+      3. Evaluating a 3-point kernel-smoothed global (Neyman-Pearson optimal) conformal quantile
+         `0.25*Q(a-0.015) + 0.50*Q(a) + 0.25*Q(a+0.015)` with narrow integral-only `a_eff in
+         [0.10, 0.22]` plus bounded additive logit-space PI (`kp=0.04, ki=0.07, kd=0.0`) and a
+         non-refit per-shot slew clamp (`|d_thr| <= 0.25` between refits; unrestricted across
+         `recalibrate()` version switches).
+    """
+
+    policy_name = "T6_smooth_oof_logit_pid"
+
+    def __init__(
+        self,
+        source_peaks: Optional[Sequence[float]] = None,
+        *,
+        config: Optional[ThresholdConfig] = None,
+    ) -> None:
+        super().__init__(source_peaks, config=config)
+        self._t6_i_global: float = 0.0
+        self._t6_last_e_global: float = 0.0
+        self._committed_thr: Optional[float] = None
+        self._allow_unrestricted_next_thr: bool = True
+
+    def _decay_weights(self, entries: Sequence[NormalRecalRecord]) -> np.ndarray:
+        n = len(entries)
+        if n == 0:
+            return np.empty(0, dtype=np.float64)
+        hl = max(1.0, float(self.cfg.t6_decay_halflife))
+        ages = np.arange(n - 1, -1, -1, dtype=np.float64)
+        return np.exp2(-ages / hl)
+
+    def _t6_alpha_and_logit_nudge(self) -> Tuple[float, float]:
+        cfg = self.cfg
+        i_max = max(float(cfg.t6_pid_i_max), 0.5)
+        i_sat = i_max * math.tanh(self._t6_i_global / i_max)
+        ceil_mult = (
+            float(cfg.t6_ceil_mult)
+            if (len(self._recent_fps) >= 16 and float(np.mean(self._recent_fps)) > cfg.alpha_ceiling)
+            else 1.0
+        )
+        a_eff = float(
+            np.clip(
+                float(cfg.alpha_target) - float(cfg.t6_alpha_ki) * i_sat,
+                float(cfg.t6_alpha_min),
+                float(cfg.t6_alpha_max),
+            )
+        )
+        l_max = max(0.0, float(cfg.t6_logit_max))
+        nudge = float(
+            np.clip(
+                ceil_mult * float(cfg.t6_logit_kp) * self._t6_last_e_global
+                + float(cfg.t6_logit_ki) * i_sat,
+                -l_max,
+                l_max,
+            )
+        )
+        return a_eff, nudge
+
+    def _smooth_global_quantile(self, alpha_eff: float) -> Tuple[float, float]:
+        d = max(0.0, float(self.cfg.t6_quantile_smooth_delta))
+        if d <= 0.0:
+            return self._global_quantile(alpha_eff)
+        q_lo, _ = self._global_quantile(max(0.03, alpha_eff - d))
+        q_mid, n_eff = self._global_quantile(alpha_eff)
+        q_hi, _ = self._global_quantile(min(0.35, alpha_eff + d))
+        return float(0.25 * q_lo + 0.50 * q_mid + 0.25 * q_hi), n_eff
+
+    def _lock_base_threshold(self, ip_band: str = "unknown") -> Dict[str, float]:
+        cfg = self.cfg
+        a_eff, logit_nudge = self._t6_alpha_and_logit_nudge()
+        q_smooth, n_eff_g = self._smooth_global_quantile(a_eff)
+        sigma_oof, vol_drift = self._volatility_drift_term()
+        vol_bump = float(cfg.vol_scorecaster_k) * vol_drift
+
+        raw_thr = float(q_smooth + logit_nudge + vol_bump)
+        max_step = float(cfg.t6_max_step_dthr)
+        if (
+            (not self._allow_unrestricted_next_thr)
+            and (self._committed_thr is not None)
+            and max_step > 0.0
+        ):
+            tau_base = float(np.clip(raw_thr, self._committed_thr - max_step, self._committed_thr + max_step))
+        else:
+            tau_base = raw_thr
+
+        delta_hyst = max(0.0, float(cfg.t6_delta_hyst))
+        tau_watch = float(tau_base - max(delta_hyst, float(cfg.t6_watch_sigma) * sigma_oof))
+        tau_crit = float(tau_base + max(0.10, float(cfg.t6_margin_fast)))
+        return {
+            "tau_base": tau_base,
+            "tau_watch": tau_watch,
+            "tau_warn": tau_base,
+            "tau_crit": tau_crit,
+            "sigma_oof": float(sigma_oof),
+            "vol_bump": float(vol_bump),
+            "logit_nudge": float(logit_nudge),
+            "alpha_eff_global": float(a_eff),
+            "alpha_eff_band": float(a_eff),
+            "n_normal": float(len(self._normals)),
+            "n_eff_band": float(n_eff_g),
+        }
+
+    def _compute_segment_peak_for_recal(
+        self,
+        seg_t: np.ndarray,
+        seg_scores: np.ndarray,
+        seg_vde: np.ndarray,
+        seg_coh: np.ndarray,
+        tau_ref: float,
+        sigma_ref: float,
+    ) -> float:
+        q_s = causal_ewma_1d(seg_t, seg_scores, self.cfg.t6_ewma_tau_ms)
+        _, _, margin, _ = evaluate_t6_state_machine(
+            seg_t,
+            q_s,
+            _sanitize_aux_1d(seg_vde, len(seg_t)),
+            _sanitize_aux_1d(seg_coh, len(seg_t)),
+            tau_warn=tau_ref,
+            sigma_ref=sigma_ref,
+            cfg=self.cfg,
+        )
+        return float(np.max(margin))
+
+    def score_shot(
+        self,
+        scores: np.ndarray,
+        times: np.ndarray,
+        *,
+        vde_power: Optional[np.ndarray] = None,
+        coherence: Optional[np.ndarray] = None,
+        vde_gamma: Optional[np.ndarray] = None,
+        ip_band: str = "unknown",
+        start_time: Optional[float] = None,
+    ) -> ThresholdResult:
+        t = np.asarray(times, dtype=np.float64)
+        n = len(t)
+        if n == 0:
+            return ThresholdResult(None, None, np.empty(0, dtype=np.int8), SENTINEL)
+        q_s = causal_ewma_1d(t, scores, self.cfg.t6_ewma_tau_ms)
+        vde = _sanitize_aux_1d(vde_power, n)
+        coh = _sanitize_aux_1d(coherence, n)
+
+        thr = self._lock_base_threshold(ip_band=ip_band)
+        tau_base = thr["tau_warn"]
+        sigma_oof = thr["sigma_oof"]
+
+        alarm_idx, states, margin, branch = evaluate_t6_state_machine(
+            t,
+            q_s,
+            vde,
+            coh,
+            tau_warn=tau_base,
+            sigma_ref=sigma_oof,
+            cfg=self.cfg,
+            vde_gamma=vde_gamma,
+        )
+        peak_composite = float(np.max(margin))
+        alarm_time = None if alarm_idx is None else float(t[alarm_idx])
+        margin_excess = margin - tau_base
+        self.last_margin_series = margin_excess
+        self.last_diagnostics = {
+            "policy": self.policy_name,
+            **thr,
+            "peak_composite": peak_composite,
+            "trigger_branch": branch,
+            "composite_margin": margin,
+            "margin_series": margin_excess,
+        }
+        return ThresholdResult(alarm_time, alarm_idx, states, peak_composite)
+
+    def reveal_and_update(
+        self,
+        *,
+        is_disrupt: bool,
+        peak_margin: float,
+        triggered: bool,
+        ip_band: str = "unknown",
+        rank: Optional[int] = None,
+        shot_id: Optional[int] = None,
+        times: Optional[np.ndarray] = None,
+        scores: Optional[np.ndarray] = None,
+        X: Optional[np.ndarray] = None,
+        vde_power: Optional[np.ndarray] = None,
+        coherence: Optional[np.ndarray] = None,
+        vde_gamma: Optional[np.ndarray] = None,
+        alarm_idx: Optional[int] = None,
+        model_version: Optional[int] = None,
+    ) -> None:
+        r = self._resolve_rank(rank)
+        if r <= self._last_rank:
+            raise ValueError(f"Non-increasing revelation rank: {r} <= {self._last_rank}")
+        # Commit the exact threshold that was active for this shot BEFORE mutating state
+        active_thr = self._lock_base_threshold(ip_band=ip_band)["tau_warn"]
+        self._committed_thr = float(active_thr)
+        self._allow_unrestricted_next_thr = False
+        self._last_rank = r
+
+        if is_disrupt:
+            return
+
+        self._record_normal_and_pid(
+            rank=r,
+            shot_id=shot_id,
+            ip_band=ip_band,
+            peak=float(peak_margin),
+            triggered=bool(triggered),
+            times=times,
+            scores=scores,
+            X=X,
+            vde_power=vde_power,
+            coherence=coherence,
+            model_version=model_version,
+        )
+        # Update T6's clean logit-space PI state strictly on revealed normal shots (kd = 0.0!)
+        err = (1.0 if triggered else 0.0) - float(self.cfg.alpha_target)
+        self._t6_last_e_global = err
+        i_max = max(float(self.cfg.t6_pid_i_max), 0.5)
+        self._t6_i_global = float(
+            np.clip(float(self.cfg.t6_pid_gamma) * self._t6_i_global + err, -i_max, i_max)
+        )
+
+    def recalibrate(
+        self,
+        oof_scorer: Callable[..., np.ndarray],
+        version: int,
+    ) -> int:
+        """Exact 3-Fold OOF recalibration for T6 (matches `t6_d_warn=2, t6_ewma_tau_ms=0.0` + bounded S3)."""
+        self.current_version = int(version)
+        eligible = [
+            e
+            for e in self._normals[-self.cfg.max_recal_normals :]
+            if e.X_concat is not None and len(e.X_concat) > 0 and e.seg_times and e.seg_slices
+        ]
+        if not eligible:
+            self._allow_unrestricted_next_thr = True
+            return 0
+
+        x_list: List[np.ndarray] = []
+        sid_list: List[np.ndarray] = []
+        global_seg_slices: List[Tuple[int, int]] = []
+        offset = 0
+        for e in eligible:
+            assert e.X_concat is not None and e.seg_slices is not None
+            n_rows = len(e.X_concat)
+            x_list.append(e.X_concat)
+            sid_val = -1 if e.shot_id is None else int(e.shot_id)
+            sid_list.append(np.full(n_rows, sid_val, dtype=np.int64))
+            for lo, hi in e.seg_slices:
+                global_seg_slices.append((offset + lo, offset + hi))
+            offset += n_rows
+
+        X_all = np.concatenate(x_list, axis=0)
+        shot_ids_cat = np.concatenate(sid_list, axis=0)
+        all_scores = _call_oof_scorer(oof_scorer, X_all, shot_ids_cat, global_seg_slices)
+
+        # Pass 1: anchor tau_ref & sigma_ref on new model's OOF d_warn-step envelope
+        pass1_peaks: List[float] = []
+        pos = 0
+        d_warn = max(1, int(self.cfg.t6_d_warn))
+        for e in eligible:
+            assert e.X_concat is not None and e.seg_times is not None and e.seg_slices is not None
+            n_rows = len(e.X_concat)
+            sc = all_scores[pos : pos + n_rows]
+            pos += n_rows
+            best_p1 = SENTINEL
+            for st, (lo, hi) in zip(e.seg_times, e.seg_slices):
+                q_s = causal_ewma_1d(st, sc[lo:hi], self.cfg.t6_ewma_tau_ms)
+                p1 = float(np.max(_running_min_window(q_s, d_warn)))
+                if p1 > best_p1:
+                    best_p1 = p1
+            if best_p1 > SENTINEL + 1.0:
+                pass1_peaks.append(best_p1)
+
+        if pass1_peaks:
+            p1_arr = np.asarray(pass1_peaks, dtype=np.float64)
+            sigma_new = _robust_spread(p1_arr, floor=self.cfg.sigma_floor)
+            tau_new, _ = weighted_conformal_quantile(
+                p1_arr, np.ones(len(p1_arr), dtype=np.float64), self.cfg.alpha_target
+            )
+        else:
+            sigma_new = self._sigma_src
+            tau_new = 0.0
+
+        # Pass 2: exact T6 policy-matched peak (d_warn=2 hysteresis + capped S3)
+        pos = 0
+        updated = 0
+        for e in eligible:
+            assert e.X_concat is not None and e.seg_times is not None and e.seg_slices is not None
+            n_rows = len(e.X_concat)
+            sc = all_scores[pos : pos + n_rows]
+            vde = e.vde_concat if e.vde_concat is not None else np.zeros(n_rows, dtype=np.float32)
+            coh = e.coh_concat if e.coh_concat is not None else np.zeros(n_rows, dtype=np.float32)
+            pos += n_rows
+
+            best_peak = SENTINEL
+            for st, (lo, hi) in zip(e.seg_times, e.seg_slices):
+                p = self._compute_segment_peak_for_recal(
+                    st, sc[lo:hi], vde[lo:hi], coh[lo:hi], tau_ref=tau_new, sigma_ref=sigma_new
+                )
+                if p > best_peak:
+                    best_peak = p
+            if best_peak > SENTINEL + 1.0:
+                e.peak = float(best_peak)
+                e.model_version = int(version)
+                updated += 1
+
+        # Unrestricted threshold snap on the immediate post-refit shot (slew clamp resumes thereafter!)
+        self._allow_unrestricted_next_thr = True
+        return updated
+
+
+# ---------------------------------------------------------------------------
 # Factory Helper
 # ---------------------------------------------------------------------------
 
@@ -1723,6 +2186,8 @@ def build_threshold_policy(
         return T4OOFConformalPIDPolicy(source_peaks, config=cfg)
     if policy_name == "T5_triple_oof_pid":
         return T5TripleOOFConformalPIDPolicy(source_peaks, config=cfg)
+    if policy_name == "T6_smooth_oof_logit_pid":
+        return T6SmoothOOFLogitPIDPolicy(source_peaks, config=cfg)
     raise ValueError(f"Unknown policy_name={policy_name!r}; expected one of {POLICY_NAMES}")
 
 
@@ -1761,12 +2226,14 @@ __all__ = [
     "T3TriplePhysPolicy",
     "T4OOFConformalPIDPolicy",
     "T5TripleOOFConformalPIDPolicy",
+    "T6SmoothOOFLogitPIDPolicy",
     "ThresholdConfig",
     "ThresholdResult",
     "build_threshold_policy",
     "causal_ewma_1d",
     "classify_alarm",
     "eligible_mask",
+    "evaluate_t6_state_machine",
     "evaluate_triple_state_machine",
     "extract_candidate_segments",
     "ip_band_from_spec",

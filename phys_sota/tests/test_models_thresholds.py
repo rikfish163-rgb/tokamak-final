@@ -152,8 +152,8 @@ def _fast_cfg(arch_name: str, **overrides) -> FastSlowConfig:
 
 def test_pathway_slices_match_physics_features() -> None:
     assert PATHWAY_SLICES == DEFAULT_PATHWAY_SLICES
-    assert N_FEATURES == 40
-    assert sum(s.stop - s.start for s in PATHWAY_SLICES.values()) == 40
+    assert N_FEATURES >= 40
+    assert sum(s.stop - s.start for s in PATHWAY_SLICES.values()) == N_FEATURES
 
 
 @pytest.mark.parametrize("arch_name", ["phys_gam", "causal_phys_net", "phys_ebm"])
@@ -1113,3 +1113,156 @@ def test_dropped_diagnostic_channels_graceful_degradation() -> None:
             assert recal_n >= 5
             thr_post = pol.get_thresholds(ip_band=sd_drop.ip_band)
             assert math.isfinite(thr_post["tau_warn"]) and thr_post["sigma_oof"] >= pol.cfg.sigma_floor
+
+
+# ---------------------------------------------------------------------------
+# 10. T6 Smooth 3-Point Kernel OOF Conformal + Bounded Logit-Space PI (r6_sota)
+# ---------------------------------------------------------------------------
+
+
+def test_t6_no_s1_cusum_fp_and_s3_capped_fast_escape() -> None:
+    """Verify T6 eliminates S1_cusum false alarms while retaining S1_WATCH intra-shot freeze,
+    2-step hysteresis confirmation (`ewma=0.0`), and tail-capped S3 fast-escape (`<= tau_warn + 0.65*sigma`)."""
+    src_peaks = np.linspace(0.2, 1.4, 50)
+    cfg = ThresholdConfig(
+        policy_name="T6_smooth_oof_logit_pid",
+        alpha_target=0.16,
+        t6_ewma_tau_ms=0.0,
+        t6_delta_hyst=0.35,
+        t6_d_warn=2,
+        t6_margin_fast=2.0,
+        t6_min_coh_emerg=0.0,
+        t6_s3_peak_cap_sigma=0.65,
+    )
+    pol = make_threshold_policy("T6_smooth_oof_logit_pid", cfg, source_peaks=src_peaks)
+    thr = pol.get_thresholds(ip_band="mid")
+    tau_warn = thr["tau_warn"]
+    tau_watch = thr["tau_watch"]
+    sigma = thr["sigma_oof"]
+    times = np.arange(80, dtype=np.float64) * 0.005
+
+    # 1. Sustained watch-band hover strictly BELOW tau_warn must NEVER fire an S1_cusum FP!
+    s_hover = np.full(80, tau_watch - 0.5)
+    s_hover[10:70] = tau_warn - 0.05  # strictly in S1_WATCH for 60 steps (300ms)!
+    al_t, al_i, states_h, pk_h = pol.score_shot(
+        s_hover, times, vde_power=np.zeros(80), coherence=np.zeros(80)
+    )
+    assert al_i is None and al_t is None
+    assert pol.last_diagnostics["trigger_branch"] == "none"
+    assert pk_h < tau_warn
+    assert np.all(states_h[10:70] == STATE_S1_WATCH), "S1_WATCH must still engage to freeze intra-shot fast weights!"
+
+    # 2. Leaky hysteresis: hit -> dip in [tau_warn - 0.35, tau_warn) -> second hit confirms at S2_confirm!
+    s_hyst = np.full(80, tau_watch - 0.5)
+    s_hyst[20] = tau_warn + 0.15
+    s_hyst[21] = tau_warn - 0.20  # holds counter inside delta_hyst=0.35 band
+    s_hyst[22] = tau_warn + 0.15  # confirms on step 22!
+    _, idx_hyst, _, pk_hyst = pol.score_shot(
+        s_hyst, times, vde_power=np.zeros(80), coherence=np.zeros(80)
+    )
+    assert idx_hyst == 22
+    assert pol.last_diagnostics["trigger_branch"] == "S2_confirm"
+    assert pk_hyst >= tau_warn
+
+    # 3. Single-step S3_emerg fires immediately even with coherence=0.0, AND peak_margin is capped!
+    s_spike = np.full(80, tau_watch - 0.5)
+    s_spike[30] = tau_warn + 6.0  # huge single-step spike!
+    _, idx_s3, st_s3, pk_s3 = pol.score_shot(
+        s_spike, times, vde_power=np.zeros(80), coherence=np.zeros(80)
+    )
+    assert idx_s3 == 30
+    assert st_s3[30] == STATE_S3_EMERGENCY
+    assert pol.last_diagnostics["trigger_branch"] == "S3_emerg"
+    assert tau_warn <= pk_s3 <= tau_warn + cfg.t6_s3_peak_cap_sigma * sigma + 1e-9
+
+    # 4. Single-step S3_vde fast-escape also fires immediately & stays tail-capped!
+    s_vde = np.full(80, tau_watch - 0.5)
+    s_vde[25] = tau_warn + cfg.t6_margin_fast - 0.25 * sigma
+    vde_arr = np.zeros(80)
+    vde_arr[25] = 4.0
+    _, idx_vde, st_vde, pk_vde = pol.score_shot(
+        s_vde, times, vde_power=vde_arr, coherence=np.zeros(80)
+    )
+    assert idx_vde == 25
+    assert st_vde[25] == STATE_S3_EMERGENCY
+    assert pol.last_diagnostics["trigger_branch"] == "S3_vde"
+    assert tau_warn <= pk_vde <= tau_warn + cfg.t6_s3_peak_cap_sigma * sigma + 1e-9
+
+
+def test_t6_non_refit_slew_clamp_and_unrestricted_recalibrate_snap() -> None:
+    """Verify T6 clamps non-refit single-shot threshold jumps to <= t6_max_step_dthr (0.25)
+    even after extreme FP bursts, while snapping unrestrictedly right after `recalibrate()`."""
+    rng = np.random.default_rng(606)
+    src_peaks = np.linspace(-0.2, 1.2, 40)
+    cfg = ThresholdConfig(
+        policy_name="T6_smooth_oof_logit_pid",
+        alpha_target=0.16,
+        t6_max_step_dthr=0.25,
+    )
+    pol = make_threshold_policy("T6_smooth_oof_logit_pid", cfg, source_peaks=src_peaks)
+    times = np.arange(30, dtype=np.float64) * 0.005
+
+    # Feed 25 normal shots with alternating extreme FPs (+6.0) and calm TNs (-1.0)
+    prev_thr: float | None = None
+    for rank in range(25):
+        # Verify lock() is pure / idempotent when called repeatedly before reveal
+        t1 = pol.lock(rank=rank, ip_band="mid")["tau_warn"]
+        t2 = pol.lock(rank=rank, ip_band="mid")["tau_warn"]
+        assert t1 == pytest.approx(t2, abs=1e-12)
+        if prev_thr is not None:
+            assert abs(t1 - prev_thr) <= cfg.t6_max_step_dthr + 1e-9, (
+                f"Non-refit slew violated at rank={rank}: |{t1:.4f} - {prev_thr:.4f}| > {cfg.t6_max_step_dthr}"
+            )
+        prev_thr = t1
+        is_fp = (rank % 3 == 0)
+        sc = np.full(30, 5.5 if is_fp else -0.8, dtype=np.float64)
+        X_s = rng.normal(size=(30, N_FEATURES)).astype(np.float32)
+        _, al_i, _, pk_m = pol.score_shot(sc, times, vde_power=np.zeros(30), coherence=np.zeros(30))
+        pol.reveal_and_update(
+            is_disrupt=False,
+            peak_margin=pk_m,
+            triggered=(al_i is not None),
+            ip_band="mid",
+            rank=rank,
+            shot_id=80000 + rank,
+            times=times,
+            scores=sc,
+            X=X_s,
+            vde_power=np.zeros(30),
+            coherence=np.zeros(30),
+            alarm_idx=al_i,
+            model_version=0,
+        )
+
+    assert prev_thr is not None
+    # Simulate a +2.5-logit model scale shift via recalibrate() -> MUST snap unrestrictedly!
+    shift_target = prev_thr + 2.5
+
+    def _shifted_oof_scorer(X_all: np.ndarray, shot_ids=None, seg_slices=None) -> np.ndarray:
+        return np.full(len(X_all), shift_target, dtype=np.float64)
+
+    n_recal = pol.recalibrate(_shifted_oof_scorer, version=1)
+    assert n_recal == 25
+    thr_post_refit = pol.lock(rank=25, ip_band="mid")["tau_warn"]
+    assert abs(thr_post_refit - prev_thr) > 1.0, (
+        f"Expected unrestricted recalibrate snap (>1.0), got {prev_thr:.3f} -> {thr_post_refit:.3f}"
+    )
+
+    # Reveal shot 25 -> shot 26 MUST resume the <= 0.25 non-refit slew clamp!
+    pol.reveal_and_update(
+        is_disrupt=False,
+        peak_margin=shift_target + 4.0,
+        triggered=True,
+        ip_band="mid",
+        rank=25,
+        shot_id=80025,
+        times=times,
+        scores=np.full(30, shift_target + 4.0),
+        X=rng.normal(size=(30, N_FEATURES)).astype(np.float32),
+        vde_power=np.zeros(30),
+        coherence=np.zeros(30),
+        model_version=1,
+    )
+    thr_after = pol.lock(rank=26, ip_band="mid")["tau_warn"]
+    assert abs(thr_after - thr_post_refit) <= cfg.t6_max_step_dthr + 1e-9
+

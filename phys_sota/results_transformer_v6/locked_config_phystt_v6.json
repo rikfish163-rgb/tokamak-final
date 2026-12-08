@@ -1,0 +1,27 @@
+{
+  "name": "phystt_v6_sota",
+  "ablation_mode": "R5_full_phystt",
+  "use_jtext_core": true,
+  "use_fast_intra": true,
+  "use_slow_inter": true,
+  "use_slow_lora": true,
+  "use_slow_head": true,
+  "use_rsi_warm_prior": true,
+  "policy_name": "T6_smooth_oof_logit_pid",
+  "model_overrides": {},
+  "threshold_overrides": {
+    "alpha_target": 0.158,
+    "alpha_ceiling": 0.182,
+    "ewma_tau_ms": 0.0,
+    "use_regime_bands": false
+  },
+  "source_tag": "phystt_v5b",
+  "source_device": "J-TEXT",
+  "target_device": "EAST",
+  "deadline_ms": 30.0,
+  "near_upper_ms": 3000.0,
+  "trim_start_sec": null,
+  "mask_channels": [],
+  "stride": 5,
+  "seed": 137
+}
