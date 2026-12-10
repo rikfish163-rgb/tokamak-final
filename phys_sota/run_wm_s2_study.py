@@ -2706,6 +2706,9 @@ def stage_report(*, verify_raw_hdf5: bool = True) -> dict[str, Any]:
             ent = _load_completed_mode(f"M1_h{h_ms}", verify_raw_hdf5=verify_raw_hdf5)
             if ent is not None:
                 horizon_sens[hk] = ent
+    ent_m3_h16 = _load_completed_mode("M3_h16_s5", verify_raw_hdf5=verify_raw_hdf5)
+    if ent_m3_h16 is not None:
+        horizon_sens[f"H16_s{stride_star}_M3"] = ent_m3_h16
 
     stride_sens: dict[str, Any] = {}
     for mk, sk in (("M1_s4_h16", "H16_s4_M1"), ("M3_s4_h16", "H16_s4_M3")):
@@ -2936,6 +2939,9 @@ def stage_report(*, verify_raw_hdf5: bool = True) -> dict[str, Any]:
         if sk in stride_sens:
             lbl = "H=16ms\ns=4 M1" if sk.endswith("M1") else "H=16ms\ns=4 M3"
             sens_items.append((lbl, stride_sens[sk]))
+    hk_m3_16 = f"H16_s{stride_star}_M3"
+    if hk_m3_16 in horizon_sens:
+        sens_items.append((f"H=16ms\ns={stride_star} M3", horizon_sens[hk_m3_16]))
     if "M3_full_wm_dual" in main_2x2:
         sens_items.append((f"H={h_star}ms\ns={stride_star} M3*", main_2x2["M3_full_wm_dual"]))
 

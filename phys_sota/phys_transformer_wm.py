@@ -59,6 +59,7 @@ from .phys_transformer import (
 from .phys_transformer_ple import (
     N_TEMP_CTX_DIM,
     RMSNorm,
+    compute_causal_temp_ctx_np,
 )
 from .phys_transformer_v5 import (
     BT_MASK_FEATURE_INDICES_V5,
@@ -83,6 +84,7 @@ from .phys_transformer_v5 import (
 from .phys_transformer_v6 import (
     REGIME_PAIR_FEATURE_INDICES_V6,
     _compute_tpr_at_fpr_np,
+    _segment_log_mean_exp,
 )
 from .phys_transformer_v7 import (
     V7_P1_FAST_INDICES,
@@ -361,13 +363,54 @@ class PhysTTWMConfig(PhysTTv7Config):
     head_fls_weight: float = 0.45
     head_imm_weight: float = 0.35
     head_pre_weight: float = 0.20
-    refit_every_early: int = 18
-    refit_every_late: int = 45
-    refit_late_after_shots: int = 150
+    refit_every_early: int = 22
+    refit_every_mid: int = 45
+    refit_mid_after_shots: int = 180
+    refit_every_late: int = 75
+    refit_late_after_shots: int = 520
     rsi_shot_gate_tol: float = 0.030
     rsi_damp_alpha: float = 1.0
     live_oof_offset_quantile: float = 0.50
     live_oof_offset_window: int = 32
+
+    # --- Step-Level Unified Tri-View Pure-Transformer Slow Engine (`PhysTT-WM v5`) ---
+    use_triview_slow: bool = True
+    triview_max_len: int = 1600
+    triview_epochs: int = 14
+    triview_max_history_shots: int = 1000
+    triview_recency_half_life: float = 220.0
+    triview_recency_base: float = 0.30
+    triview_recency_gain: float = 1.70
+    triview_prior_w0: float = 0.55
+    triview_prior_decay_shots: float = 90.0
+    triview_alpha_start_shots: float = 18.0
+    triview_alpha_ramp_shots: float = 48.0
+    triview_w_causal_tf: float = 0.40
+    triview_w_ft_group: float = 0.0
+    triview_w_realmlp: float = 0.60
+    triview_step_bce_weight: float = 0.35
+    triview_fp_supp_weight: float = 0.35
+    triview_ignore_lead_ms: float = 350.0
+    triview_step_pos_weight: float = 3.0
+    triview_d_model_causal: int = 96
+    triview_d_tok_ft: int = 48
+    triview_realmlp_k: int = 8
+    triview_realmlp_d_hid: int = 160
+    m3_intra_early_scale: float = 0.85
+    m3_intra_late_scale: float = 0.38
+    m3_intra_mature_after_shots: int = 80
+    oof_normal_cache_size: int = 200
+
+    # --- `V1_clean` Zero-Rejection Cross-Pathway Theorem LoRA + `q84_oof_n` Zero-Point Alignment (`v6`) ---
+    use_v1_pathway_slow: bool = True
+    v1_slow_blend_weight: float = 0.45
+    v1_early_blend_weight: float = 0.65
+    v1_blend_ramp_shots: int = 65
+    v1_use_rsi_accept_gate: bool = False
+    v1_rsi_cap_n0: int = 55
+    v1_rsi_cap_ns: float = 130.0
+    v1_rsi_cap_nmax: int = 950
+    v0_prior_q84: float = 2.80
 
     # --- Module B: [WM-RES] 7th Attention Token ---
     use_wm_res_token_attn: bool = True
@@ -387,7 +430,7 @@ class PhysTTWMConfig(PhysTTv7Config):
     wm_fls_res_jump_z: float = 2.20
     rsi_cap_n0: int = 35
     rsi_cap_nmax: int = 450
-    fp_crossing_weight: float = 1.60
+    fp_crossing_weight: float = 2.00
     hard_neg_weight: float = 1.40
 
     # --- Stage C: Dual-Task Inter-Shot Slow Evolution ---
@@ -1021,6 +1064,379 @@ class ShotMILCausalTransformerAdapter(nn.Module):
 
         raw = self.out_proj(self.out_norm(h)).squeeze(-1)
         return self.res_cap * torch.tanh(raw / self.res_cap)
+
+
+# ---------------------------------------------------------------------------
+# Unified Step-Level Tri-View Pure-Transformer Slow Adapters (`v5`)
+# ---------------------------------------------------------------------------
+
+N_TRIVIEW_M2_DIM: int = N_FEATURES_V5 + 3 + N_TEMP_CTX_DIM + N_PATHWAYS + N_THEOREM_GROUPS + 1 + 3  # 105
+N_TRIVIEW_M3_DIM: int = N_TRIVIEW_M2_DIM + N_WM_GROUPS  # 110
+
+
+def _ip_band_to_onehot(ip_band: str, n_steps: int) -> np.ndarray:
+    oh = np.zeros((n_steps, 3), dtype=np.float32)
+    b = str(ip_band).lower()
+    idx = 0 if b == "low" else (1 if b == "mid" else 2)
+    oh[:, idx] = 1.0
+    return oh
+
+
+def _build_triview_features(
+    X: np.ndarray,
+    fm: np.ndarray,
+    p_mod: np.ndarray,
+    thm_contrib: np.ndarray,
+    source_core: np.ndarray,
+    ip_band: str,
+    *,
+    tc_precomp: np.ndarray | None = None,
+    group_scores: np.ndarray | None = None,
+    include_wm_groups: bool = False,
+) -> np.ndarray:
+    """Assemble strictly causal `D=105` (`M2`) or `D=110` (`M3`, +5 physical WM groups) features."""
+    n = len(X)
+    if n == 0:
+        dim = N_TRIVIEW_M3_DIM if include_wm_groups else N_TRIVIEW_M2_DIM
+        return np.empty((0, dim), dtype=np.float32)
+    pl = np.asarray(p_mod, dtype=np.float32)
+    z0 = np.asarray(source_core, dtype=np.float32)
+    tc = (
+        np.asarray(tc_precomp, dtype=np.float32)
+        if tc_precomp is not None and len(tc_precomp) == n
+        else compute_causal_temp_ctx_np(pl.astype(np.float64), z0.astype(np.float64)).astype(np.float32)
+    )
+    th = (
+        np.asarray(thm_contrib, dtype=np.float32)
+        if len(thm_contrib) == n
+        else np.zeros((n, N_THEOREM_GROUPS), dtype=np.float32)
+    )
+    ib_oh = _ip_band_to_onehot(ip_band, n)
+    parts = [
+        np.nan_to_num(np.asarray(X, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0),
+        np.asarray(fm, dtype=np.float32),
+        tc,
+        pl,
+        th,
+        z0[:, None],
+        ib_oh,
+    ]
+    if include_wm_groups:
+        grp = (
+            np.asarray(group_scores, dtype=np.float32)
+            if group_scores is not None and len(group_scores) == n
+            else np.zeros((n, N_WM_GROUPS), dtype=np.float32)
+        )
+        parts.append(grp)
+    return np.concatenate(parts, axis=1).astype(np.float32, copy=False)
+
+
+class CausalTransformerV2(nn.Module):
+    """View A: Multi-Scale Dilated Causal Conv (`d={1,3,9}`) + Sliding-Window Causal MHSA (`W=32`)."""
+
+    def __init__(
+        self,
+        d_in: int,
+        med: np.ndarray,
+        iqr: np.ndarray,
+        knots: np.ndarray,
+        d_model: int = 96,
+        n_heads: int = 4,
+        dropout: float = 0.25,
+    ) -> None:
+        super().__init__()
+        self.register_buffer("med", torch.tensor(med, dtype=torch.float32))
+        self.register_buffer("iqr", torch.tensor(iqr, dtype=torch.float32))
+        self.register_buffer("k_lo", torch.tensor(knots[:, :-1], dtype=torch.float32))
+        self.register_buffer("k_w", torch.tensor(np.maximum(knots[:, 1:] - knots[:, :-1], 1e-3), dtype=torch.float32))
+        d_feat = d_in * knots.shape[1]
+        self.feat_scale = nn.Parameter(torch.ones(d_feat))
+        self.in_proj = nn.Sequential(nn.Linear(d_feat, d_model), nn.LayerNorm(d_model), nn.SiLU(), nn.Dropout(dropout))
+        self.c1 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=1, groups=d_model)
+        self.c2 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=3, groups=d_model)
+        self.c3 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=9, groups=d_model)
+        self.mix = nn.Sequential(nn.Linear(d_model * 3, d_model), nn.LayerNorm(d_model), nn.SiLU(), nn.Dropout(dropout))
+        self.norm1 = nn.LayerNorm(d_model)
+        self.attn = nn.MultiheadAttention(d_model, n_heads, dropout=dropout, batch_first=True)
+        self.norm2 = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, d_model * 2),
+            nn.SiLU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_model * 2, d_model),
+            nn.Dropout(dropout),
+        )
+        self.out_norm = nn.LayerNorm(d_model)
+        self.head = nn.Linear(d_model, 1)
+        nn.init.zeros_(self.head.weight)
+        nn.init.zeros_(self.head.bias)
+
+    @staticmethod
+    def _cc(x_ct: torch.Tensor, conv: nn.Conv1d) -> torch.Tensor:
+        return conv(F.pad(x_ct, ((conv.kernel_size[0] - 1) * conv.dilation[0], 0)))
+
+    def forward_seq(self, x: torch.Tensor) -> torch.Tensor:
+        z = (x - self.med) / self.iqr
+        xs = z / torch.sqrt(1.0 + (z / 3.0).pow(2))
+        ple = ((xs.unsqueeze(-1) - self.k_lo) / self.k_w).clamp(0.0, 1.0) - 0.5
+        f = torch.cat([xs.unsqueeze(-1), ple], dim=-1).reshape(x.shape[0], x.shape[1], -1) * self.feat_scale
+        T = x.shape[1]
+        if not self.training:
+            # Fixed 64-step eval chunking ensures prefix truncation bit-stability on cuBLAS SGEMM
+            pad = (-T) % 64
+            fp = F.pad(f, (0, 0, 0, pad)) if pad else f
+            h = torch.cat([self.in_proj(fp[:, i : i + 64, :]) for i in range(0, fp.shape[1], 64)], dim=1)[:, :T]
+        else:
+            h = self.in_proj(f)
+        ht = h.transpose(1, 2)
+        h = h + self.mix(
+            torch.cat([self._cc(ht, self.c1), self._cc(ht, self.c2), self._cc(ht, self.c3)], dim=1).transpose(1, 2)
+        )
+        h_n = self.norm1(h)
+        if self.training and T <= 256:
+            ii = torch.arange(T, device=h.device)
+            allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < 32)
+            ao, _ = self.attn(h_n, h_n, h_n, attn_mask=torch.where(allow, 0.0, float("-inf")), need_weights=False)
+            h = h + ao
+        else:
+            chunks = []
+            for s0 in range(0, T, 224):
+                s1 = min(T, s0 + 224)
+                c0 = max(0, s0 - 31)
+                sub = h_n[:, c0:s1, :]
+                L = sub.shape[1]
+                ii = torch.arange(L, device=h.device)
+                allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < 32)
+                ao, _ = self.attn(sub, sub, sub, attn_mask=torch.where(allow, 0.0, float("-inf")), need_weights=False)
+                chunks.append(ao[:, (s0 - c0) :, :])
+            h = h + torch.cat(chunks, dim=1)
+        h = h + self.ffn(self.norm2(h))
+        return 10.0 * torch.tanh(self.head(self.out_norm(h)).squeeze(-1) / 10.0)
+
+
+class FTGroupTransformerV2(nn.Module):
+    """View B: 10-Token (`M2`, D=105) or 11-Token (`M3`, D=110) Cross-Physics-Group MHSA + Causal Conv."""
+
+    GROUP_SLICES: tuple[tuple[int, int], ...] = (
+        (0, 12),    # P1 Current & Resistive Collapse
+        (12, 24),   # P2 VDE & Equilibrium Runaway
+        (24, 32),   # P3 MHD Tearing & Mode Locking
+        (32, 42),   # P4 Radiation & Core Hollowing
+        (42, 51),   # P5 Density, Safety & Coherence
+        (51, 65),   # V2 3rd-tokamak invariant features
+        (65, 68),   # Fault masks
+        (68, 80),   # Causal pathway temp_ctx (1)
+        (80, 92),   # Causal pathway+global temp_ctx (2)
+        (92, 105),  # J-TEXT pathways + theorems + z0 + ip_band
+    )
+
+    def __init__(
+        self,
+        d_in: int,
+        med: np.ndarray,
+        iqr: np.ndarray,
+        knots: np.ndarray,
+        d_tok: int = 48,
+        n_heads: int = 4,
+        dropout: float = 0.25,
+    ) -> None:
+        super().__init__()
+        self.register_buffer("med", torch.tensor(med, dtype=torch.float32))
+        self.register_buffer("iqr", torch.tensor(iqr, dtype=torch.float32))
+        self.register_buffer("k_lo", torch.tensor(knots[:, :-1], dtype=torch.float32))
+        self.register_buffer("k_w", torch.tensor(np.maximum(knots[:, 1:] - knots[:, :-1], 1e-3), dtype=torch.float32))
+        self.group_slices = list(self.GROUP_SLICES) + ([(105, int(d_in))] if int(d_in) > 105 else [])
+        n_b1 = knots.shape[1]
+        self.tokenizers = nn.ModuleList(
+            [nn.Sequential(nn.Linear((b - a) * n_b1, d_tok), nn.LayerNorm(d_tok), nn.SiLU()) for a, b in self.group_slices]
+        )
+        self.cls_tok = nn.Parameter(torch.zeros(1, 1, d_tok))
+        self.pos_emb = nn.Parameter(torch.randn(1, len(self.group_slices) + 1, d_tok) * 0.02)
+        self.enc = nn.TransformerEncoder(
+            nn.TransformerEncoderLayer(
+                d_model=d_tok,
+                nhead=n_heads,
+                dim_feedforward=d_tok * 3,
+                dropout=dropout,
+                activation="gelu",
+                batch_first=True,
+                norm_first=True,
+            ),
+            num_layers=2,
+            enable_nested_tensor=False,
+        )
+        self.t_norm = nn.LayerNorm(d_tok * 2)
+        self.c1 = nn.Conv1d(d_tok * 2, d_tok * 2, kernel_size=5, dilation=1, groups=d_tok * 2)
+        self.c2 = nn.Conv1d(d_tok * 2, d_tok * 2, kernel_size=5, dilation=4, groups=d_tok * 2)
+        self.t_mix = nn.Sequential(
+            nn.Linear(d_tok * 4, d_tok * 2), nn.LayerNorm(d_tok * 2), nn.SiLU(), nn.Dropout(dropout)
+        )
+        self.head = nn.Linear(d_tok * 2, 1)
+        nn.init.zeros_(self.head.weight)
+        nn.init.zeros_(self.head.bias)
+
+    @staticmethod
+    def _cc(x_ct: torch.Tensor, conv: nn.Conv1d) -> torch.Tensor:
+        return conv(F.pad(x_ct, ((conv.kernel_size[0] - 1) * conv.dilation[0], 0)))
+
+    def forward_seq(self, x: torch.Tensor) -> torch.Tensor:
+        B, T, _ = x.shape
+        z = (x - self.med) / self.iqr
+        xs = z / torch.sqrt(1.0 + (z / 3.0).pow(2))
+        ple = ((xs.unsqueeze(-1) - self.k_lo) / self.k_w).clamp(0.0, 1.0) - 0.5
+        f_all = torch.cat([xs.unsqueeze(-1), ple], dim=-1).reshape(B * T, x.shape[2], -1)
+        BT = B * T
+        chunk_bt = 8192 if self.training else 256
+        pad = (-BT) % chunk_bt if (not self.training and BT > 0) else 0
+        f_run = F.pad(f_all, (0, 0, 0, 0, 0, pad)) if pad else f_all
+        pooled_chunks = []
+        for i0 in range(0, f_run.shape[0], chunk_bt):
+            fa = f_run[i0 : i0 + chunk_bt]
+            nc = fa.shape[0]
+            toks = [tok_fn(fa[:, a:b, :].reshape(nc, -1)) for (a, b), tok_fn in zip(self.group_slices, self.tokenizers)]
+            seq = torch.cat([self.cls_tok.expand(nc, -1, -1), torch.stack(toks, dim=1)], dim=1) + self.pos_emb
+            out = self.enc(seq)
+            pooled_chunks.append(torch.cat([out[:, 0, :], out[:, 1:, :].mean(dim=1)], dim=-1))
+        pooled = torch.cat(pooled_chunks, dim=0)[:BT].reshape(B, T, -1)
+        ht = self.t_norm(pooled).transpose(1, 2)
+        pooled = pooled + self.t_mix(torch.cat([self._cc(ht, self.c1), self._cc(ht, self.c2)], dim=1).transpose(1, 2))
+        return 10.0 * torch.tanh(self.head(pooled).squeeze(-1) / 10.0)
+
+
+class RealMLPPLEV2(nn.Module):
+    """View C: BatchEnsemble (`K=8`) pointwise sharp PLE MLP."""
+
+    def __init__(
+        self,
+        d_in: int,
+        med: np.ndarray,
+        iqr: np.ndarray,
+        knots: np.ndarray,
+        k: int = 8,
+        d_hid: int = 160,
+        dropout: float = 0.28,
+    ) -> None:
+        super().__init__()
+        self.register_buffer("med", torch.tensor(med, dtype=torch.float32))
+        self.register_buffer("iqr", torch.tensor(iqr, dtype=torch.float32))
+        self.register_buffer("k_lo", torch.tensor(knots[:, :-1], dtype=torch.float32))
+        self.register_buffer("k_w", torch.tensor(np.maximum(knots[:, 1:] - knots[:, :-1], 1e-3), dtype=torch.float32))
+        d_feat = d_in * knots.shape[1]
+        self.feat_scale = nn.Parameter(torch.ones(d_feat))
+        self.in_w = nn.Linear(d_feat, d_hid)
+        self.in_n = nn.LayerNorm(d_hid)
+        self.r1 = nn.Parameter(torch.ones(k, d_hid) + 0.08 * torch.randn(k, d_hid))
+        self.w1 = nn.Linear(d_hid, d_hid)
+        self.s1 = nn.Parameter(torch.ones(k, d_hid) + 0.08 * torch.randn(k, d_hid))
+        self.n1 = nn.LayerNorm(d_hid)
+        self.r2 = nn.Parameter(torch.ones(k, d_hid) + 0.08 * torch.randn(k, d_hid))
+        self.w2 = nn.Linear(d_hid, d_hid)
+        self.s2 = nn.Parameter(torch.ones(k, d_hid) + 0.08 * torch.randn(k, d_hid))
+        self.n2 = nn.LayerNorm(d_hid)
+        self.head_w = nn.Parameter(torch.zeros(k, d_hid))
+        self.head_b = nn.Parameter(torch.zeros(k))
+        self.drop = dropout
+
+    def _forward_core(self, f_bt: torch.Tensor) -> torch.Tensor:
+        h0 = F.mish(self.in_n(self.in_w(f_bt)))
+        h0 = F.dropout(h0, p=self.drop, training=self.training)
+        h = h0.unsqueeze(1) + F.mish(self.n1(self.w1(h0.unsqueeze(1) * self.r1.unsqueeze(0)) * self.s1.unsqueeze(0)))
+        h = F.dropout(h, p=self.drop, training=self.training)
+        h = h + F.mish(self.n2(self.w2(h * self.r2.unsqueeze(0)) * self.s2.unsqueeze(0)))
+        h = F.dropout(h, p=self.drop, training=self.training)
+        lg = (h * self.head_w.unsqueeze(0)).sum(dim=-1) + self.head_b.unsqueeze(0)
+        return 10.0 * torch.tanh(lg / 10.0)
+
+    def forward_seq(self, x: torch.Tensor) -> torch.Tensor:
+        B, T, _ = x.shape
+        z = (x - self.med) / self.iqr
+        xs = z / torch.sqrt(1.0 + (z / 3.0).pow(2))
+        ple = ((xs.unsqueeze(-1) - self.k_lo) / self.k_w).clamp(0.0, 1.0) - 0.5
+        f = torch.cat([xs.unsqueeze(-1), ple], dim=-1).reshape(B * T, -1) * self.feat_scale
+        if self.training or B * T == 0:
+            return self._forward_core(f).reshape(B, T, -1)
+        pad = (-(B * T)) % 64
+        f_pad = F.pad(f, (0, 0, 0, pad)) if pad else f
+        parts = [self._forward_core(f_pad[i : i + 64]) for i in range(0, f_pad.shape[0], 64)]
+        return torch.cat(parts, dim=0)[: B * T].reshape(B, T, -1)
+
+
+@dataclass
+class _TriViewSlowRecord:
+    shot_id: int
+    rank: int
+    is_disrupt: bool
+    feat: np.ndarray     # (L, 105 or 110) float32
+    y_step: np.ndarray   # (L,) float32
+    st_w: np.ndarray     # (L,) float32
+    z0: np.ndarray       # (L,) float32
+    is_fp: bool = False
+
+
+def _fit_triview_knots(recs: Sequence[_TriViewSlowRecord]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    x_cat = np.concatenate([r.feat[:: max(1, len(r.feat) // 16)] for r in recs], axis=0)
+    med = np.median(x_cat, axis=0).astype(np.float32)
+    iqr = np.maximum(np.quantile(x_cat, 0.75, axis=0) - np.quantile(x_cat, 0.25, axis=0), 0.25).astype(np.float32)
+    zs = (x_cat - med) / iqr
+    xs = zs / np.sqrt(1.0 + (zs / 3.0) ** 2)
+    knots = np.quantile(xs, np.linspace(0.02, 0.98, 9), axis=0).T.astype(np.float32)
+    for b in range(1, knots.shape[1]):
+        knots[:, b] = np.maximum(knots[:, b], knots[:, b - 1] + 1e-3)
+    return med, iqr, knots
+
+
+def _weighted_quantile_np(values: np.ndarray, weights: np.ndarray, q: float) -> float:
+    if len(values) == 0:
+        return 0.0
+    order = np.argsort(values)
+    v = np.asarray(values, dtype=np.float64)[order]
+    w = np.maximum(np.asarray(weights, dtype=np.float64)[order], 1e-8)
+    cw = np.cumsum(w)
+    cw = cw / cw[-1]
+    return float(np.interp(q, cw, v))
+
+
+def _v1_rsi_schedule(n_target_shots: int, cfg: PhysTTWMConfig) -> dict[str, Any]:
+    """Sample-adaptive `V1_clean` LoRA/head schedule (`r_b1 = 0`, `r_b2: 6 -> 24`)."""
+    n_eff = max(0, int(n_target_shots))
+    r2_max = max(1, int(cfg.lora_rank))
+    r2_min = max(1, min(r2_max, int(cfg.lora_rank_b2_min)))
+    if not cfg.use_log_capacity_scaling:
+        return {
+            "s": 0.0,
+            "r_b1": 0,
+            "r_b2": r2_min if cfg.use_slow_lora else 0,
+            "pos_cap": float(cfg.slow_res_pos_cap_min),
+            "neg_cap": float(cfg.slow_res_neg_cap),
+            "weight_decay": float(cfg.refit_weight_decay),
+            "l2_anchor": float(cfg.refit_l2_anchor),
+            "dropout": float(cfg.slow_dropout_max),
+            "epochs": int(cfg.refit_epochs),
+            "max_windows": int(cfg.refit_max_target_windows),
+        }
+    n0 = max(0, int(cfg.v1_rsi_cap_n0))
+    ns = max(1.0, float(cfg.v1_rsi_cap_ns))
+    nmax = max(n0 + 1, int(cfg.v1_rsi_cap_nmax))
+    s = 0.0 if n_eff <= n0 else float(np.clip(math.log1p(float(n_eff - n0) / ns) / max(math.log1p(float(nmax - n0) / ns), 1e-9), 0.0, 1.0))
+    r_b2 = round(float(r2_min) + s * float(r2_max - r2_min))
+    pos_cap = float(cfg.slow_res_pos_cap_min) + s * float(cfg.slow_res_pos_cap_max - cfg.slow_res_pos_cap_min)
+    wd = float(cfg.refit_weight_decay) + s * float(cfg.refit_weight_decay_min - cfg.refit_weight_decay)
+    anc = float(cfg.refit_l2_anchor) + s * float(cfg.refit_l2_anchor_min - cfg.refit_l2_anchor)
+    drop = float(cfg.slow_dropout_max) + s * float(cfg.slow_dropout_min - cfg.slow_dropout_max)
+    ep = round(float(cfg.refit_epochs) + s * float(cfg.refit_epochs_max - cfg.refit_epochs))
+    mw = round(float(cfg.refit_max_target_windows) + s * float(cfg.refit_max_target_windows_max - cfg.refit_max_target_windows))
+    return {
+        "s": float(s),
+        "r_b1": 0,
+        "r_b2": max(1, min(r2_max, r_b2)) if cfg.use_slow_lora else 0,
+        "pos_cap": max(0.5, float(pos_cap)),
+        "neg_cap": max(1.0, float(cfg.slow_res_neg_cap)),
+        "weight_decay": max(1e-4, float(wd)),
+        "l2_anchor": max(0.0, float(anc)),
+        "dropout": float(np.clip(drop, 0.0, 0.5)),
+        "epochs": max(1, ep),
+        "max_windows": max(256, mw),
+    }
 
 
 class DisruptionWMHead(nn.Module):
@@ -1942,6 +2358,7 @@ class PhysTTWMNet(nn.Module):
         train_lora_b2: bool,
         train_head: bool,
         shot_mil_only: bool = False,
+        exclude_shot_mil: bool = False,
     ) -> list[nn.Parameter]:
         groups = self.parameter_groups()
         trainable: list[nn.Parameter] = []
@@ -1957,6 +2374,9 @@ class PhysTTWMNet(nn.Module):
                 p.requires_grad_(False)
                 continue
             if shot_mil_only and (not name.startswith("head.slow_shot_mil.")):
+                p.requires_grad_(False)
+                continue
+            if exclude_shot_mil and name.startswith(("head.slow_shot_mil.", "head.slow_mem_attn.", "head.slow_wm_")):
                 p.requires_grad_(False)
                 continue
             p.requires_grad_(train_head)
@@ -3828,6 +4248,7 @@ class PhysTTWMOOFScorer:
         *,
         shot_ids: np.ndarray | None = None,
         ensemble_states: Sequence[Mapping[str, torch.Tensor]] | None = None,
+        triview_bundle_idx: int | None = None,
     ) -> np.ndarray:
         n_total = len(X_all)
         if n_total == 0:
@@ -3838,17 +4259,49 @@ class PhysTTWMOOFScorer:
         cfg = self.model.cfg
         clip_v = float(cfg.logit_clip)
 
-        has_slow = bool(cfg.use_slow_inter and self.model._version > 0 and net.head.slow_shot_mil is not None)
-        use_ens = bool(has_slow and ensemble_states is not None and len(ensemble_states) > 1)
+        use_triview = bool(cfg.use_slow_inter and cfg.use_triview_slow)
+        fold_bundles = self.model._triview_fold_bundles if use_triview else []
+        has_triview_trained = bool(use_triview and self.model._version > 0 and len(fold_bundles) > 0)
+        has_slow = bool(
+            cfg.use_slow_inter
+            and self.model._version > 0
+            and (has_triview_trained or (not use_triview and net.head.slow_shot_mil is not None))
+        )
+        use_ens = bool((not use_triview) and has_slow and ensemble_states is not None and len(ensemble_states) > 1)
         ens_list = list(ensemble_states) if (use_ens and ensemble_states is not None) else None
         apply_v0 = bool(
-            self.model._version == 0
+            (not use_triview)
+            and self.model._version == 0
             and cfg.use_jtext_core
             and cfg.use_slow_inter
             and cfg.use_v0_dc_align
         )
-        v0_sc = float(cfg.v0_logit_scale) if (cfg.use_slow_inter and cfg.use_jtext_core) else 1.0
+        v0_sc = float(cfg.v0_logit_scale) if (cfg.use_slow_inter and cfg.use_jtext_core and not use_triview) else 1.0
         v0_sh = float(self.model._v0_dc_shift) if apply_v0 else 0.0
+
+        n_tot_revealed = int(self.model.memory.n_target_total)
+        w_p_tv = float(self.model._triview_w_prior) if has_triview_trained else float(cfg.triview_prior_w0)
+        alpha_tv = (
+            float(
+                np.clip(
+                    (float(n_tot_revealed) - float(cfg.triview_alpha_start_shots))
+                    / max(1.0, float(cfg.triview_alpha_ramp_shots)),
+                    0.0,
+                    1.0,
+                )
+            )
+            if has_triview_trained
+            else 0.0
+        )
+        intra_scale = (
+            (
+                float(cfg.m3_intra_early_scale)
+                if n_tot_revealed < int(cfg.m3_intra_mature_after_shots)
+                else float(cfg.m3_intra_late_scale)
+            )
+            if (cfg.use_slow_inter and cfg.use_fast_intra)
+            else 1.0
+        )
 
         if net.training:
             net.eval()
@@ -3862,6 +4315,54 @@ class PhysTTWMOOFScorer:
         surge_mult = float(cfg.fast_v7_post_refit_surge_scale) if has_slow else 1.0
         surge_cap = float(cfg.fast_v7_post_refit_surge_cap) if has_slow else float(cfg.fast_v7_surge_cap)
         pref_ref_r = float(cfg.fast_v7_post_refit_prefix_ref_r) if has_slow else float(cfg.fast_prefix_ref_r)
+
+        def _eval_triview_feat_np(feat_np: np.ndarray) -> np.ndarray:
+            if not has_triview_trained:
+                return np.zeros(len(feat_np), dtype=np.float64)
+            xt_f = torch.from_numpy(feat_np).unsqueeze(0).to(dev)
+            if triview_bundle_idx is not None and 0 <= triview_bundle_idx < len(fold_bundles):
+                bundles_use = [fold_bundles[triview_bundle_idx]]
+            else:
+                bundles_use = fold_bundles
+            dm_acc = torch.zeros(len(feat_np), dtype=torch.float32, device=dev)
+            inv_nb = 1.0 / float(len(bundles_use))
+            for bundle_fk in bundles_use:
+                for vname, vw, nn_m in bundle_fk:
+                    nn_m.eval()
+                    vo = nn_m.forward_seq(xt_f)
+                    if vname == "realmlp":
+                        vo = vo.mean(dim=-1)
+                    dm_acc = dm_acc + (float(vw) * inv_nb) * vo[0].float()
+            return dm_acc.detach().cpu().numpy().astype(np.float64)
+
+        v1_states = self.model._v1_oof_states if (use_triview and cfg.use_v1_pathway_slow) else []
+        has_v1_trained = bool(has_slow and len(v1_states) > 0)
+        q84_v0 = self.model._current_v0_q84() if (use_triview and not has_triview_trained) else 0.0
+        q84_mil = float(self.model._mil_q84_oof_n) if has_triview_trained else 0.0
+        q84_v1 = float(self.model._v1_q84_oof_n) if has_v1_trained else 0.0
+        w_v1 = self.model._v1_blend_weight(n_tot_revealed) if has_v1_trained else 0.0
+        r_b2_v1 = int(self.model._active_r_b2)
+        pos_cap_v1 = float(self.model._active_pos_cap)
+        neg_cap_v1 = float(self.model._active_neg_cap)
+
+        def _eval_v1_from_h1(h1_in: torch.Tensor, xb_in: torch.Tensor, fmb_in: torch.Tensor) -> np.ndarray:
+            if not has_v1_trained:
+                return np.zeros(h1_in.shape[1], dtype=np.float64)
+            if triview_bundle_idx is not None and 0 <= triview_bundle_idx < len(v1_states):
+                sts_use = [v1_states[triview_bundle_idx]]
+            else:
+                sts_use = v1_states
+            bd_v = net.tokenizer.encode_universal_basis_and_prior(xb_in, fault_masks=fmb_in, slow_mono_delta=None)
+            tc_v = compute_causal_temp_ctx_torch(bd_v["s_path"], bd_v["s_glob"])
+            return self.model._eval_v1_seq(
+                h1_in,
+                bd_v,
+                tc_v,
+                sts_use,
+                r_b2=r_b2_v1,
+                pos_cap=pos_cap_v1,
+                neg_cap=neg_cap_v1,
+            )
 
         uncached_by_len: dict[int, list[tuple[int, int]]] = {}
         try:
@@ -3885,7 +4386,43 @@ class PhysTTWMOOFScorer:
                     th = cached["thm"][:end_i].astype(np.float64, copy=False)
                     wme = cached["wm_excess"][:end_i] if cfg.use_fast_intra else np.zeros((end_i, N_WM_CHANNELS), dtype=np.float32)
 
-                    if has_slow:
+                    if use_triview:
+                        if has_triview_trained:
+                            p_mod_c = cached.get("p_mod", ps)[:end_i]
+                            tc_tv_c = cached.get("tc_triview")
+                            if tc_tv_c is not None and len(tc_tv_c) >= end_i:
+                                tc_tv_c = tc_tv_c[:end_i]
+                            else:
+                                tc_tv_c = None
+                            grp_c = cached.get("group_scores")
+                            if grp_c is not None and len(grp_c) >= end_i:
+                                grp_c = grp_c[:end_i]
+                            else:
+                                grp_c = wme[:, :N_WM_GROUPS]
+                            feat_c = _build_triview_features(
+                                Xc,
+                                fmc,
+                                p_mod_c,
+                                th,
+                                zj,
+                                str(cached.get("ip_band", "unknown")),
+                                tc_precomp=tc_tv_c,
+                                group_scores=grp_c,
+                                include_wm_groups=bool(cfg.use_fast_intra),
+                            )
+                            dm_tv = _eval_triview_feat_np(feat_c)
+                            z_mil_al = np.clip(w_p_tv * zj + alpha_tv * dm_tv, -clip_v, clip_v) - q84_mil
+                            if has_v1_trained:
+                                h1_v1 = torch.from_numpy(cached["h1_prefix"][:end_i]).to(dev).unsqueeze(0)
+                                xb_v1 = torch.from_numpy(Xc).to(dev).unsqueeze(0)
+                                fm_v1 = torch.from_numpy(fmc).to(dev).unsqueeze(0)
+                                z_v1_al = _eval_v1_from_h1(h1_v1, xb_v1, fm_v1) - q84_v1
+                                slow_seq = np.clip(w_v1 * z_v1_al + (1.0 - w_v1) * z_mil_al, -clip_v, clip_v)
+                            else:
+                                slow_seq = np.clip(z_mil_al, -clip_v, clip_v)
+                        else:
+                            slow_seq = np.clip(zj - q84_v0, -clip_v, clip_v)
+                    elif has_slow:
                         assert net.head.slow_shot_mil is not None
                         act_dim = (N_FEATURES_V5 + 3 + N_WM_GROUPS) if cfg.use_fast_intra else (N_FEATURES_V5 + 3)
                         x91 = np.concatenate([Xc, fmc, wme], axis=-1).astype(np.float32, copy=False)
@@ -3928,12 +4465,19 @@ class PhysTTWMOOFScorer:
                             surge_cap=surge_cap,
                             prefix_ref_r=pref_ref_r,
                         )
-                        after_cal = np.clip(slow_seq + np.asarray(v7r["delta_path_calib"], dtype=np.float64), -clip_v, clip_v)
+                        after_cal = np.clip(
+                            slow_seq + intra_scale * np.asarray(v7r["delta_path_calib"], dtype=np.float64),
+                            -clip_v,
+                            clip_v,
+                        )
                         tot_full = np.clip(
                             after_cal
-                            + cached["delta_b2_ttt"][:end_i]
-                            + cached["wm_res_logit"][:end_i]
-                            + np.asarray(v7r["delta_intra_surge"], dtype=np.float64),
+                            + intra_scale
+                            * (
+                                cached["delta_b2_ttt"][:end_i]
+                                + cached["wm_res_logit"][:end_i]
+                                + np.asarray(v7r["delta_intra_surge"], dtype=np.float64)
+                            ),
                             -clip_v,
                             clip_v,
                         )
@@ -3955,8 +4499,33 @@ class PhysTTWMOOFScorer:
                         )
                         zj_b = src_b["total_logit"].clamp(-clip_v, clip_v).detach().cpu().numpy().astype(np.float64)
                         ps_b = src_b["p_monotone_skip"].detach().cpu().numpy().astype(np.float64)
+                        pm_b = src_b["p_logits"].detach().cpu().numpy().astype(np.float64)
                         th_b = src_b["thm_contrib"].detach().cpu().numpy().astype(np.float64)
-                        if has_slow:
+                        if use_triview:
+                            if has_triview_trained:
+                                slow_b = np.empty_like(zj_b)
+                                fm_u = np.ones((L_u, 3), dtype=np.float32)
+                                for k in range(b1 - b0):
+                                    feat_u = _build_triview_features(
+                                        batch_np[b0 + k],
+                                        fm_u,
+                                        pm_b[k],
+                                        th_b[k],
+                                        zj_b[k],
+                                        "unknown",
+                                        group_scores=None,
+                                        include_wm_groups=bool(cfg.use_fast_intra),
+                                    )
+                                    dm_u = _eval_triview_feat_np(feat_u)
+                                    z_mil_u = np.clip(w_p_tv * zj_b[k] + alpha_tv * dm_u, -clip_v, clip_v) - q84_mil
+                                    if has_v1_trained:
+                                        z_v1_u = _eval_v1_from_h1(h1_b[k : k + 1], xb[b0 + k : b0 + k + 1], fmb[k : k + 1]) - q84_v1
+                                        slow_b[k] = np.clip(w_v1 * z_v1_u + (1.0 - w_v1) * z_mil_u, -clip_v, clip_v)
+                                    else:
+                                        slow_b[k] = np.clip(z_mil_u, -clip_v, clip_v)
+                            else:
+                                slow_b = np.clip(zj_b - q84_v0, -clip_v, clip_v)
+                        elif has_slow:
                             assert net.head.slow_shot_mil is not None
                             act_dim = (N_FEATURES_V5 + 3 + N_WM_GROUPS) if cfg.use_fast_intra else (N_FEATURES_V5 + 3)
                             z23 = torch.zeros((b1 - b0, L_u, N_WM_CHANNELS), dtype=xb.dtype, device=dev)
@@ -3999,8 +4568,16 @@ class PhysTTWMOOFScorer:
                                     surge_cap=surge_cap,
                                     prefix_ref_r=pref_ref_r,
                                 )
-                                ac = np.clip(slow_b[k] + np.asarray(v7r["delta_path_calib"], dtype=np.float64), -clip_v, clip_v)
-                                out[lo:hi] = np.clip(ac + np.asarray(v7r["delta_intra_surge"], dtype=np.float64), -clip_v, clip_v)
+                                ac = np.clip(
+                                    slow_b[k] + intra_scale * np.asarray(v7r["delta_path_calib"], dtype=np.float64),
+                                    -clip_v,
+                                    clip_v,
+                                )
+                                out[lo:hi] = np.clip(
+                                    ac + intra_scale * np.asarray(v7r["delta_intra_surge"], dtype=np.float64),
+                                    -clip_v,
+                                    clip_v,
+                                )
                             else:
                                 out[lo:hi] = slow_b[k]
         finally:
@@ -4020,26 +4597,51 @@ class PhysTTWMOOFScorer:
             return np.empty(0, dtype=np.float64)
         spans = list(seg_slices) if seg_slices else [(0, n)]
 
-        n_folds = len(self.model._oof_fold_states)
+        cfg = self.model.cfg
+        use_triview = bool(cfg.use_slow_inter and cfg.use_triview_slow)
         fold_map = self.model._oof_fold_map
         sids = None if shot_ids is None else np.asarray(shot_ids, dtype=np.int64)
-        if sids is None or n_folds < 2 or not fold_map or not self.model.cfg.use_slow_inter:
+
+        if use_triview:
+            n_folds = len(self.model._triview_fold_bundles)
+            if sids is None or n_folds < 2 or not fold_map:
+                return self._score_segments_batched(X_arr, spans, shot_ids=sids, triview_bundle_idx=None)
+            bucket_spans: dict[int, list[tuple[int, int]]] = {k: [] for k in range(n_folds + 1)}
+            for lo, hi in spans:
+                if hi <= lo:
+                    continue
+                fk = fold_map.get(int(sids[lo]), -1)
+                bucket_spans[fk if (0 <= fk < n_folds) else n_folds].append((lo, hi))
+            out = np.empty(n, dtype=np.float64)
+            for bid, b_spans in bucket_spans.items():
+                if not b_spans:
+                    continue
+                b_arg = bid if bid < n_folds else None
+                sub_scores = self._score_segments_batched(
+                    X_arr, b_spans, shot_ids=sids, triview_bundle_idx=b_arg
+                )
+                for lo, hi in b_spans:
+                    out[lo:hi] = sub_scores[lo:hi]
+            return out
+
+        n_folds = len(self.model._oof_fold_states)
+        if sids is None or n_folds < 2 or not fold_map or not cfg.use_slow_inter:
             sc = self._score_segments_batched(
                 X_arr, spans, shot_ids=sids, ensemble_states=self.model._slow_ensemble_states
             )
             return sc + float(self.model._live_vs_oof_offset_ema)
 
-        bucket_spans: dict[int, list[tuple[int, int]]] = {k: [] for k in range(n_folds + 1)}
+        bucket_spans_lg: dict[int, list[tuple[int, int]]] = {k: [] for k in range(n_folds + 1)}
         for lo, hi in spans:
             if hi <= lo:
                 continue
             fk = fold_map.get(int(sids[lo]), -1)
-            bucket_spans[fk if (0 <= fk < n_folds) else n_folds].append((lo, hi))
+            bucket_spans_lg[fk if (0 <= fk < n_folds) else n_folds].append((lo, hi))
 
         out = np.empty(n, dtype=np.float64)
         saved_state = self.model.net.extract_slow_state_dict()
         try:
-            for bid, b_spans in bucket_spans.items():
+            for bid, b_spans in bucket_spans_lg.items():
                 if not b_spans:
                     continue
                 target_st = self.model._oof_fold_states[bid] if bid < n_folds else saved_state
@@ -4132,8 +4734,18 @@ class PhysTTWMModel:
         self._fold_class_counts: list[list[int]] = [[0, 0], [0, 0], [0, 0]]
         self._shot_mil_records: list[_ShotMILSeqRecord] = []
         self._shot_mil_by_sid: dict[int, _ShotMILSeqRecord] = {}
+        self._triview_records: list[_TriViewSlowRecord] = []
+        self._triview_by_sid: dict[int, _TriViewSlowRecord] = {}
+        self._triview_fold_bundles: list[list[tuple[str, float, nn.Module]]] = []
+        self._triview_w_prior: float = float(cfg.triview_prior_w0)
+        self._v0_norm_peaks: list[float] = []
+        self._v1_oof_states: list[dict[str, torch.Tensor]] = []
+        self._v1_q84_oof_n: float = 0.0
+        self._mil_q84_oof_n: float = 0.0
         self._oof_normal_cache: dict[int, dict[str, Any]] = {}
-        self._last_src_cache: tuple[int, np.ndarray, np.ndarray, np.ndarray, torch.Tensor, torch.Tensor] | None = None
+        self._last_src_cache: (
+            tuple[int, np.ndarray, np.ndarray, np.ndarray, torch.Tensor, torch.Tensor, np.ndarray, str] | None
+        ) = None
 
     def _get_or_assign_persistent_fold(self, shot_id: int, is_disrupt: bool, n_folds: int = 3) -> int:
         sid = int(shot_id)
@@ -5235,6 +5847,14 @@ class PhysTTWMModel:
         self._fold_class_counts = [[0, 0], [0, 0], [0, 0]]
         self._shot_mil_records = []
         self._shot_mil_by_sid = {}
+        self._triview_records = []
+        self._triview_by_sid = {}
+        self._triview_fold_bundles = []
+        self._triview_w_prior = float(cfg.triview_prior_w0)
+        self._v0_norm_peaks = []
+        self._v1_oof_states = []
+        self._v1_q84_oof_n = 0.0
+        self._mil_q84_oof_n = 0.0
         self._oof_normal_cache = {}
         self._last_src_cache = None
 
@@ -5256,6 +5876,63 @@ class PhysTTWMModel:
             "param_audit": self.audit_parameter_disjointness(),
             "frozen_backbone_fingerprint": self._initial_frozen_fp,
         }
+
+    def _current_v0_q84(self) -> float:
+        prior = float(self.cfg.v0_prior_q84)
+        n_p = len(self._v0_norm_peaks)
+        if n_p == 0:
+            return prior
+        q84_emp = float(np.quantile(np.asarray(self._v0_norm_peaks, dtype=np.float64), 0.84))
+        if n_p < 6:
+            w = float(n_p) / 6.0
+            return w * q84_emp + (1.0 - w) * prior
+        return q84_emp
+
+    def _v1_blend_weight(self, n_tot: int) -> float:
+        cfg = self.cfg
+        ramp_k = max(1.0, float(cfg.v1_blend_ramp_shots))
+        t_frac = float(np.clip(float(n_tot) / ramp_k, 0.0, 1.0))
+        return float(cfg.v1_early_blend_weight) + t_frac * (
+            float(cfg.v1_slow_blend_weight) - float(cfg.v1_early_blend_weight)
+        )
+
+    def _eval_v1_seq(
+        self,
+        h1: torch.Tensor,
+        basis_dict: Mapping[str, torch.Tensor],
+        tc_t: torch.Tensor,
+        states: Sequence[Mapping[str, torch.Tensor]],
+        *,
+        r_b2: int,
+        pos_cap: float,
+        neg_cap: float,
+    ) -> np.ndarray:
+        n_steps = int(h1.shape[1])
+        if n_steps == 0 or not states:
+            return np.zeros(n_steps, dtype=np.float64)
+        clip_v = float(self.cfg.logit_clip)
+        saved_slow = self.net.extract_slow_state_dict(to_cpu=False)
+        acc = torch.zeros(n_steps, dtype=torch.float32, device=self.device)
+        try:
+            self.net.eval()
+            with torch.no_grad():
+                for st_m in states:
+                    self.net.load_slow_state_dict(st_m)
+                    dec = self.net.run_block2_head_chunked(
+                        h1,
+                        basis_dict,
+                        tc_t,
+                        active_rank_b2=r_b2,
+                        use_slow_head=True,
+                        use_wm_residual=False,
+                        pos_res_cap=pos_cap,
+                        neg_res_cap=neg_cap,
+                        return_pathway_attn=False,
+                    )
+                    acc = acc + dec["total_logit"][0].float().clamp(-clip_v, clip_v)
+            return (acc / float(len(states))).detach().cpu().numpy().astype(np.float64)
+        finally:
+            self.net.load_slow_state_dict(saved_slow)
 
     # ------------------------------------------------------------------
     # Strictly Causal Intra-Shot Scoring (`score_shot`, Exact 3-Term Additivity)
@@ -5359,16 +6036,35 @@ class PhysTTWMModel:
         if self.net.training:
             self.net.eval()
 
-        has_slow = bool(cfg.use_slow_inter and self._version > 0 and self.net.head.slow_shot_mil is not None)
+        use_triview = bool(cfg.use_slow_inter and cfg.use_triview_slow)
+        has_slow = bool(
+            cfg.use_slow_inter
+            and self._version > 0
+            and (len(self._triview_fold_bundles) > 0 if use_triview else (self.net.head.slow_shot_mil is not None))
+        )
         clip_v = float(cfg.logit_clip)
-        apply_v0_dc = bool(cfg.use_jtext_core and cfg.use_slow_inter and self._version == 0 and cfg.use_v0_dc_align)
-        v0_scale = float(cfg.v0_logit_scale) if (cfg.use_jtext_core and cfg.use_slow_inter and (has_slow or apply_v0_dc)) else 1.0
+        apply_v0_dc = bool(
+            (not use_triview) and cfg.use_jtext_core and cfg.use_slow_inter and self._version == 0 and cfg.use_v0_dc_align
+        )
+        v0_scale = float(cfg.v0_logit_scale) if ((not use_triview) and cfg.use_jtext_core and cfg.use_slow_inter and (has_slow or apply_v0_dc)) else 1.0
         v0_shift = float(self._v0_dc_shift) if apply_v0_dc else 0.0
         q_rank_cur = int(self._auto_rank)
         slow_ens_arg = (
             self._slow_ensemble_states
-            if (has_slow and len(self._slow_ensemble_states) > 1)
+            if ((not use_triview) and has_slow and len(self._slow_ensemble_states) > 1)
             else None
+        )
+        band_eff = inferred_band if ip_band is None else str(ip_band)
+        n_tot_revealed = int(self.memory.n_target_total)
+        w_p_tv = float(self._triview_w_prior) if (use_triview and self._version > 0) else float(cfg.triview_prior_w0)
+        intra_scale = (
+            (
+                float(cfg.m3_intra_early_scale)
+                if n_tot_revealed < int(cfg.m3_intra_mature_after_shots)
+                else float(cfg.m3_intra_late_scale)
+            )
+            if (cfg.use_slow_inter and cfg.use_fast_intra)
+            else 1.0
         )
 
         # 1. Frozen L0 + L1 + Base J-TEXT Core (always active_rank_b2=0, use_slow_head=False, use_wm_residual=False)
@@ -5416,7 +6112,21 @@ class PhysTTWMModel:
 
             source_core = src_tot_t.detach().cpu().numpy().astype(np.float64)
             self._last_h_pool_cache = (n, h_pool_0)
-            self._last_src_cache = (n, source_core, p_slow_l2, thm_contrib, h1.detach(), h_pool_0)
+            self._last_src_cache = (n, source_core, p_slow_l2, thm_contrib, h1.detach(), h_pool_0, p_mod, band_eff)
+
+        z_v1_aligned: np.ndarray | None = None
+        if use_triview and has_slow and cfg.use_v1_pathway_slow and self._v1_oof_states:
+            # Evaluate V1_clean cross-pathway LoRA branch BEFORE WorldModelIntraTTT (zero weight cross-talk!)
+            z_v1_raw = self._eval_v1_seq(
+                h1,
+                basis_dict,
+                tc_t,
+                self._v1_oof_states,
+                r_b2=int(self._active_r_b2),
+                pos_cap=float(self._active_pos_cap),
+                neg_cap=float(self._active_neg_cap),
+            )
+            z_v1_aligned = z_v1_raw - float(self._v1_q84_oof_n)
 
         attn_wm_paths: np.ndarray | None = None
         # 2. Stage B-1: 23-Channel World-Model Intra-Shot TTT (only when use_fast_intra=True)
@@ -5426,7 +6136,14 @@ class PhysTTWMModel:
                 if state_gate is None
                 else np.where(np.asarray(state_gate, dtype=np.int8) > 0, 1, 0).astype(np.int8)
             )
-            gate_ref_seq = np.clip(source_core * v0_scale - v0_shift, -clip_v, clip_v)
+            if use_triview:
+                v0_sc_ttt = 1.0 if self._version == 0 else w_p_tv
+                v0_sh_ttt = self._current_v0_q84() if self._version == 0 else float(self._mil_q84_oof_n)
+                gate_ref_seq = np.clip(v0_sc_ttt * source_core - v0_sh_ttt, -clip_v, clip_v)
+            else:
+                v0_sc_ttt = v0_scale
+                v0_sh_ttt = v0_shift
+                gate_ref_seq = np.clip(source_core * v0_scale - v0_shift, -clip_v, clip_v)
             ttt_runner = WorldModelIntraTTT(cfg)
             ttt_res = ttt_runner.run_shot(
                 self.net,
@@ -5442,8 +6159,8 @@ class PhysTTWMModel:
                 pos_cap=float(cfg.wm_res_pos_cap),
                 neg_cap=float(cfg.wm_res_neg_cap),
                 clip_v=clip_v,
-                v0_shift=v0_shift,
-                v0_scale=v0_scale,
+                v0_shift=v0_sh_ttt,
+                v0_scale=v0_sc_ttt,
                 return_pathway_attn=return_attn,
             )
             delta_b2_ttt = np.asarray(ttt_res["delta_b2_ttt"], dtype=np.float64)
@@ -5475,8 +6192,55 @@ class PhysTTWMModel:
                 "wm_group_residual_peak_5": np.zeros(N_WM_GROUPS, dtype=np.float32),
             }
 
-        # 3. Stage C: End-to-End `ShotMILCausalTransformerAdapter` on (X_65, fm_3 [+ 5-group WM in M3]) + v0 * z_jtext
-        if has_slow:
+        # 3. Stage C: Unified Step-Level `V1_clean + Dual-View Shot-MIL` with `q84_oof_n` Zero-Point Alignment
+        if use_triview:
+            if has_slow and len(self._triview_fold_bundles) > 0:
+                alpha_tv = float(
+                    np.clip(
+                        (float(n_tot_revealed) - float(cfg.triview_alpha_start_shots))
+                        / max(1.0, float(cfg.triview_alpha_ramp_shots)),
+                        0.0,
+                        1.0,
+                    )
+                )
+                feat_tv = _build_triview_features(
+                    X,
+                    fm,
+                    p_mod,
+                    thm_contrib,
+                    source_core,
+                    band_eff,
+                    group_scores=(group_scores if cfg.use_fast_intra else None),
+                    include_wm_groups=bool(cfg.use_fast_intra),
+                )
+                with torch.no_grad():
+                    xt_tv = torch.from_numpy(feat_tv).unsqueeze(0).to(self.device)
+                    dm_acc = torch.zeros(n, dtype=torch.float32, device=self.device)
+                    inv_nb = 1.0 / float(len(self._triview_fold_bundles))
+                    for bundle_fk in self._triview_fold_bundles:
+                        for vname, vw, nn_m in bundle_fk:
+                            nn_m.eval()
+                            vo = nn_m.forward_seq(xt_tv)
+                            if vname == "realmlp":
+                                vo = vo.mean(dim=-1)
+                            dm_acc = dm_acc + (float(vw) * inv_nb) * vo[0].float()
+                    dm_step_np = dm_acc.detach().cpu().numpy().astype(np.float64)
+                z_mil_aligned = np.clip(w_p_tv * source_core + alpha_tv * dm_step_np, -clip_v, clip_v) - float(
+                    self._mil_q84_oof_n
+                )
+                if z_v1_aligned is not None:
+                    w_v1 = self._v1_blend_weight(n_tot_revealed)
+                    slow_total = np.clip(w_v1 * z_v1_aligned + (1.0 - w_v1) * z_mil_aligned, -clip_v, clip_v)
+                else:
+                    slow_total = np.clip(z_mil_aligned, -clip_v, clip_v)
+            elif z_v1_aligned is not None:
+                slow_total = np.clip(z_v1_aligned, -clip_v, clip_v)
+            else:
+                slow_total = np.clip(source_core - self._current_v0_q84(), -clip_v, clip_v)
+            inter_slow_lora = np.zeros(n, dtype=np.float64)
+            inter_head = slow_total - source_core
+            inter_slow = inter_head
+        elif has_slow:
             assert self.net.head.slow_shot_mil is not None
             act_dim = (N_FEATURES_V5 + 3 + N_WM_GROUPS) if cfg.use_fast_intra else (N_FEATURES_V5 + 3)
             with torch.no_grad():
@@ -5550,8 +6314,12 @@ class PhysTTWMModel:
             )
             d_calib_raw = np.asarray(v7_res["delta_path_calib"], dtype=np.float64)
             d_surge_raw = np.asarray(v7_res["delta_intra_surge"], dtype=np.float64)
-            after_calib = np.clip(slow_total + d_calib_raw, -clip_v, clip_v)
-            total_logit = np.clip(after_calib + delta_b2_ttt + wm_res_logit + d_surge_raw, -clip_v, clip_v)
+            after_calib = np.clip(slow_total + intra_scale * d_calib_raw, -clip_v, clip_v)
+            total_logit = np.clip(
+                after_calib + intra_scale * (delta_b2_ttt + wm_res_logit + d_surge_raw),
+                -clip_v,
+                clip_v,
+            )
             intra_wm_ttt = total_logit - slow_total
             intra_calib_arr = after_calib - slow_total
             intra_surp_arr = total_logit - after_calib
@@ -6265,7 +7033,1050 @@ class PhysTTWMModel:
             return best_state, best_epoch, float(best_util)
         return self.net.extract_slow_state_dict(to_cpu=False), n_ep, float(best_util)
 
+    def _build_triview_slow_record(
+        self,
+        X: np.ndarray,
+        times: np.ndarray,
+        fm: np.ndarray,
+        p_mod: np.ndarray,
+        thm_contrib: np.ndarray,
+        z_jtext: np.ndarray,
+        ip_band: str,
+        group_scores: np.ndarray | None,
+        *,
+        tc_precomp: np.ndarray | None = None,
+        is_disrupt: bool,
+        down_time: float | None,
+        outcome_kind: str,
+        scores: np.ndarray | None,
+        shot_id: int,
+        rank: int,
+    ) -> _TriViewSlowRecord | None:
+        cfg = self.cfg
+        n = len(X)
+        if n == 0:
+            return None
+        feat_full = _build_triview_features(
+            X,
+            fm,
+            p_mod,
+            thm_contrib,
+            z_jtext,
+            ip_band,
+            tc_precomp=tc_precomp,
+            group_scores=(group_scores if cfg.use_fast_intra else None),
+            include_wm_groups=bool(cfg.use_fast_intra),
+        )
+        zj_full = np.asarray(z_jtext, dtype=np.float32)
+        if is_disrupt and down_time is not None:
+            mask = times <= float(down_time) - float(cfg.deadline_ms) * 1e-3
+            idx = np.flatnonzero(mask)
+            if len(idx) == 0:
+                idx = np.arange(max(1, n - 6), dtype=np.int64)
+            lead_ms = (float(down_time) - times[idx]) * 1000.0
+            ign = float(cfg.triview_ignore_lead_ms)
+            pw = float(cfg.triview_step_pos_weight)
+            y_step = (lead_ms <= ign).astype(np.float32)
+            st_w = np.where(lead_ms <= ign, pw, 0.0).astype(np.float32)
+            if float(y_step.sum()) < 0.5:
+                y_step[-1] = 1.0
+                st_w[-1] = pw
+        elif is_disrupt:
+            idx = np.arange(n, dtype=np.int64)
+            y_step = np.zeros(n, dtype=np.float32)
+            st_w = np.zeros(n, dtype=np.float32)
+            k_tail = min(n, 6)
+            y_step[-k_tail:] = 1.0
+            st_w[-k_tail:] = float(cfg.triview_step_pos_weight)
+        else:
+            idx = np.arange(n, dtype=np.int64)
+            y_step = np.zeros(n, dtype=np.float32)
+            st_w = np.ones(n, dtype=np.float32)
+
+        is_fp = False
+        if not is_disrupt:
+            sc_max = float(np.max(scores)) if (scores is not None and len(scores) > 0) else -10.0
+            is_fp = bool(outcome_kind == "FP" or (outcome_kind not in ("TN",) and sc_max >= 0.0))
+
+        return _TriViewSlowRecord(
+            shot_id=int(shot_id),
+            rank=int(rank),
+            is_disrupt=bool(is_disrupt),
+            feat=feat_full[idx].astype(np.float32, copy=True),
+            y_step=y_step,
+            st_w=st_w,
+            z0=zj_full[idx].astype(np.float32, copy=True),
+            is_fp=is_fp,
+        )
+
+    def _make_triview_net(
+        self,
+        vname: str,
+        d_in: int,
+        med: np.ndarray,
+        iqr: np.ndarray,
+        knots: np.ndarray,
+    ) -> nn.Module:
+        cfg = self.cfg
+        if vname == "causal_tf":
+            return CausalTransformerV2(
+                d_in, med, iqr, knots, d_model=int(cfg.triview_d_model_causal), n_heads=4, dropout=0.25
+            ).to(self.device)
+        if vname == "ft_group":
+            return FTGroupTransformerV2(
+                d_in, med, iqr, knots, d_tok=int(cfg.triview_d_tok_ft), n_heads=4, dropout=0.25
+            ).to(self.device)
+        return RealMLPPLEV2(
+            d_in, med, iqr, knots, k=int(cfg.triview_realmlp_k), d_hid=int(cfg.triview_realmlp_d_hid), dropout=0.28
+        ).to(self.device)
+
+    def _eval_triview_bundle_shots(
+        self,
+        v_nets: Sequence[tuple[str, float, nn.Module]],
+        s_list: Sequence[_TriViewSlowRecord],
+        wp: float,
+    ) -> np.ndarray:
+        if not s_list:
+            return np.empty(0, dtype=np.float64)
+        for _, _, nn_m in v_nets:
+            nn_m.eval()
+        d_in = int(s_list[0].feat.shape[1])
+        out = np.zeros(len(s_list), dtype=np.float64)
+        order = sorted(range(len(s_list)), key=lambda idx: len(s_list[idx].feat))
+        bsz = 12
+        dev = self.device
+        with torch.no_grad():
+            for i0 in range(0, len(order), bsz):
+                idxs = order[i0 : i0 + bsz]
+                maxT = max(len(s_list[j].feat) for j in idxs)
+                B = len(idxs)
+                xb = torch.zeros((B, maxT, d_in), dtype=torch.float32, device=dev)
+                zjb = torch.zeros((B, maxT), dtype=torch.float32, device=dev)
+                mb = torch.zeros((B, maxT), dtype=torch.bool, device=dev)
+                for bi, j in enumerate(idxs):
+                    s = s_list[j]
+                    L = len(s.feat)
+                    xb[bi, :L] = torch.from_numpy(s.feat)
+                    zjb[bi, :L] = torch.from_numpy(s.z0)
+                    mb[bi, :L] = True
+                dm_sum = torch.zeros((B, maxT), dtype=torch.float32, device=dev)
+                for vname, vw, nn_m in v_nets:
+                    vo = nn_m.forward_seq(xb)
+                    if vname == "realmlp":
+                        vo = vo.mean(dim=-1)
+                    dm_sum = dm_sum + float(vw) * vo.float()
+                lg = (float(wp) * zjb + dm_sum).masked_fill(~mb, -1e4)
+                pks = lg.max(dim=1).values.detach().cpu().numpy()
+                for bi, j in enumerate(idxs):
+                    out[j] = float(pks[bi])
+        return out
+
+    def _fit_triview_single_view(
+        self,
+        vname: str,
+        tr_pairs: Sequence[tuple[_TriViewSlowRecord, float]],
+        va_list: Sequence[_TriViewSlowRecord],
+        med: np.ndarray,
+        iqr: np.ndarray,
+        knots: np.ndarray,
+        pos_w: float,
+        wp: float,
+        n_ep: int,
+        seed: int,
+    ) -> nn.Module:
+        cfg = self.cfg
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+        rng = np.random.default_rng(seed)
+
+        d_in = int(tr_pairs[0][0].feat.shape[1])
+        model = self._make_triview_net(vname, d_in, med, iqr, knots)
+        is_k = vname == "realmlp"
+        lr = 3.0e-3 if is_k else 2.5e-3
+        opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=2.5e-2)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, n_ep))
+
+        dev = self.device
+        amp_enabled = dev.type == "cuda"
+        use_bf16 = amp_enabled and torch.cuda.is_bf16_supported()
+        amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+        scaler = torch.amp.GradScaler("cuda", enabled=(amp_enabled and not use_bf16))
+
+        max_len = max(32, int(cfg.triview_max_len))
+        tok_budget = 9500 if vname == "ft_group" else 14000
+        max_bsz = 16 if vname == "ft_group" else 24
+        w_st_loss = float(cfg.triview_step_bce_weight)
+        w_fp_loss = float(cfg.triview_fp_supp_weight)
+
+        ps = sorted(tr_pairs, key=lambda p: len(p[0].feat))
+        bu = -1.0
+        bst: dict[str, torch.Tensor] | None = None
+        vy = np.array([1 if s.is_disrupt else 0 for s in va_list], dtype=np.int64)
+        has_val = len(vy) >= 4 and len(np.unique(vy)) >= 2
+
+        for ep in range(n_ep):
+            model.train()
+            batches: list[list[tuple[_TriViewSlowRecord, float]]] = []
+            cur_b: list[tuple[_TriViewSlowRecord, float]] = []
+            cur_max = 0
+            for p in ps:
+                L = min(len(p[0].feat), max_len)
+                nxt = max(cur_max, L)
+                if cur_b and (len(cur_b) >= max_bsz or (len(cur_b) + 1) * nxt > tok_budget):
+                    batches.append(cur_b)
+                    cur_b, cur_max = [p], L
+                else:
+                    cur_b.append(p)
+                    cur_max = nxt
+            if cur_b:
+                batches.append(cur_b)
+            perm_b = rng.permutation(len(batches))
+
+            for bi_idx in perm_b:
+                b = batches[int(bi_idx)]
+                maxT = max(min(len(p[0].feat), max_len) for p in b)
+                B = len(b)
+                xb = torch.zeros((B, maxT, d_in), dtype=torch.float32, device=dev)
+                zjb = torch.zeros((B, maxT), dtype=torch.float32, device=dev)
+                yb = torch.zeros((B, maxT), dtype=torch.float32, device=dev)
+                swb = torch.zeros((B, maxT), dtype=torch.float32, device=dev)
+                mb = torch.zeros((B, maxT), dtype=torch.bool, device=dev)
+                yd = torch.zeros(B, dtype=torch.float32, device=dev)
+                rw = torch.zeros(B, dtype=torch.float32, device=dev)
+                for bi, (s, wr) in enumerate(b):
+                    Lf = len(s.feat)
+                    if Lf <= maxT:
+                        sl = slice(0, Lf)
+                    elif s.is_disrupt:
+                        sl = slice(Lf - maxT, Lf)
+                    else:
+                        st0 = int(rng.integers(0, Lf - maxT + 1))
+                        sl = slice(st0, st0 + maxT)
+                    f_s = s.feat[sl]
+                    L = len(f_s)
+                    xb[bi, :L] = torch.from_numpy(f_s)
+                    zjb[bi, :L] = torch.from_numpy(s.z0[sl])
+                    yb[bi, :L] = torch.from_numpy(s.y_step[sl])
+                    swb[bi, :L] = torch.from_numpy(s.st_w[sl])
+                    mb[bi, :L] = True
+                    yd[bi] = 1.0 if s.is_disrupt else 0.0
+                    rw[bi] = float(wr)
+
+                with torch.amp.autocast(device_type="cuda", dtype=amp_dtype, enabled=amp_enabled):
+                    dm = model.forward_seq(xb)
+                    if is_k:
+                        lg = (float(wp) * zjb.unsqueeze(-1) + dm).float()
+                        lg_m = lg.masked_fill(~mb.unsqueeze(-1), -1e4)
+                        shot_sc = 0.65 * lg_m.max(dim=1).values + 0.35 * (torch.logsumexp(lg_m * 2.5, dim=1) / 2.5)
+                        yd_k = yd.unsqueeze(-1).expand_as(shot_sc)
+                        w_s = (rw * torch.where(yd > 0.5, float(pos_w), 1.0)).unsqueeze(-1).expand_as(shot_sc)
+                        loss_mil = (F.binary_cross_entropy_with_logits(shot_sc, yd_k, reduction="none") * w_s).sum() / w_s.sum().clamp_min(1e-6)
+                        yb_k = yb.unsqueeze(-1).expand_as(lg)
+                        w_st = (rw[:, None] * swb * mb.float()).unsqueeze(-1).expand_as(lg)
+                        loss_st = (F.binary_cross_entropy_with_logits(lg, yb_k, reduction="none") * w_st).sum() / w_st.sum().clamp_min(1e-6)
+                        neg_m = yd < 0.5
+                        if bool(neg_m.any().item()):
+                            tk = lg_m[neg_m].topk(min(16, lg_m.shape[1]), dim=1).values
+                            wn = rw[neg_m].view(-1, 1, 1).expand_as(tk)
+                            loss_fp = (F.binary_cross_entropy_with_logits(tk, torch.zeros_like(tk), reduction="none") * wn).sum() / wn.sum().clamp_min(1e-6)
+                        else:
+                            loss_fp = lg.sum() * 0.0
+                    else:
+                        lg = (float(wp) * zjb + dm).float()
+                        lg_m = lg.masked_fill(~mb, -1e4)
+                        shot_sc = 0.65 * lg_m.max(dim=1).values + 0.35 * (torch.logsumexp(lg_m * 2.5, dim=1) / 2.5)
+                        w_s = rw * torch.where(yd > 0.5, float(pos_w), 1.0)
+                        loss_mil = (F.binary_cross_entropy_with_logits(shot_sc, yd, reduction="none") * w_s).sum() / w_s.sum().clamp_min(1e-6)
+                        w_st = rw[:, None] * swb * mb.float()
+                        loss_st = (F.binary_cross_entropy_with_logits(lg, yb, reduction="none") * w_st).sum() / w_st.sum().clamp_min(1e-6)
+                        neg_m = yd < 0.5
+                        if bool(neg_m.any().item()):
+                            tk = lg_m[neg_m].topk(min(16, lg_m.shape[1]), dim=1).values
+                            wn = rw[neg_m].view(-1, 1).expand_as(tk)
+                            loss_fp = (F.binary_cross_entropy_with_logits(tk, torch.zeros_like(tk), reduction="none") * wn).sum() / wn.sum().clamp_min(1e-6)
+                        else:
+                            loss_fp = lg.sum() * 0.0
+                    loss = loss_mil + w_st_loss * loss_st + w_fp_loss * loss_fp
+
+                opt.zero_grad(set_to_none=True)
+                if scaler.is_enabled():
+                    scaler.scale(loss).backward()
+                    scaler.unscale_(opt)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+                    scaler.step(opt)
+                    scaler.update()
+                else:
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+                    opt.step()
+            sched.step()
+
+            do_val = has_val and ((n_ep <= 6 and ep >= 1) or (ep >= 5 and (ep % 3 == 2 or ep == n_ep - 1)))
+            if do_val:
+                vs = self._eval_triview_bundle_shots([(vname, 1.0, model)], va_list, wp)
+                u = 0.50 * float(roc_auc_score(vy >= 1, vs)) + 0.50 * _compute_pauc_norm(vy >= 1, vs, 0.10)
+                if u > bu:
+                    bu = u
+                    bst = {kk: vv.detach().cpu().clone() for kk, vv in model.state_dict().items()}
+
+        if bst is not None:
+            model.load_state_dict(bst)
+        model.eval()
+        return model
+
+    def _fit_v1_slow_mil_on_h1(
+        self,
+        h1_tr: torch.Tensor,
+        ple_tr: torch.Tensor,
+        xas_tr: torch.Tensor,
+        tc_tr: torch.Tensor,
+        y3_tr: torch.Tensor,
+        w3_tr: torch.Tensor,
+        shot_groups: Sequence[tuple[np.ndarray, bool, float]],
+        src_indices: np.ndarray,
+        *,
+        init_state: Mapping[str, torch.Tensor],
+        anchor_state: Mapping[str, torch.Tensor],
+        r_b2: int,
+        train_head: bool,
+        sched: Mapping[str, Any],
+        seed_offset: int = 0,
+    ) -> dict[str, torch.Tensor]:
+        cfg = self.cfg
+        self.net.load_slow_state_dict(init_state)
+        with torch.no_grad():
+            self.net.head.slow_out_scale.fill_(1.0)
+        self.net.head.set_slow_dropout(float(sched["dropout"]))
+
+        trainable = self.net.set_slow_trainable(
+            train_lora_b2=(r_b2 > 0), train_head=train_head, exclude_shot_mil=True
+        )
+        if not trainable:
+            return self.net.extract_slow_state_dict(to_cpu=False)
+
+        name_to_param = dict(self.net.named_parameters())
+        groups = self.net.parameter_groups()
+        lora_names = {n for n, _ in groups["slow_lora"]}
+        lora_params = [p for _, p in groups["slow_lora"] if p.requires_grad]
+        head_params = [p for _, p in groups["slow_head"] if p.requires_grad]
+
+        lora_anchor_pairs: list[tuple[nn.Parameter, torch.Tensor]] = []
+        head_anchor_pairs: list[tuple[nn.Parameter, torch.Tensor]] = []
+        for name, t_anc in anchor_state.items():
+            if "bias" in name or "_b_" in name or "_norm." in name or name.endswith(("_b", "slow_out_scale")):
+                continue
+            if name in name_to_param and name_to_param[name].requires_grad:
+                pair = (name_to_param[name], t_anc.to(device=self.device, dtype=name_to_param[name].dtype))
+                if name in lora_names:
+                    lora_anchor_pairs.append(pair)
+                else:
+                    head_anchor_pairs.append(pair)
+
+        wd = float(sched["weight_decay"])
+        lam_anc = float(sched["l2_anchor"])
+        lora_anc_mult = float(cfg.refit_lora_anchor_mult)
+        lora_lr_mult = float(cfg.refit_lora_lr_mult)
+        epochs = int(sched["epochs"])
+        pos_cap = float(sched["pos_cap"])
+        neg_cap = float(sched["neg_cap"])
+
+        param_groups: list[dict[str, Any]] = []
+        if head_params:
+            param_groups.append({"params": head_params, "lr": float(cfg.refit_lr), "weight_decay": wd})
+        if lora_params:
+            param_groups.append(
+                {"params": lora_params, "lr": float(cfg.refit_lr) * lora_lr_mult, "weight_decay": wd}
+            )
+        optimizer = torch.optim.AdamW(param_groups)
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, epochs), eta_min=1.5e-4)
+
+        pos_shots = [(idx, sw) for idx, is_d, sw in shot_groups if is_d and len(idx) > 0]
+        neg_shots = [(idx, sw) for idx, is_d, sw in shot_groups if (not is_d) and len(idx) > 0]
+        n_pos_s, n_neg_s = len(pos_shots), len(neg_shots)
+        spb = max(8, int(cfg.refit_shots_per_batch))
+        n_batches = max(1, math.ceil((n_pos_s + n_neg_s) / float(spb)))
+
+        rng = np.random.default_rng(int(cfg.seed) + int(seed_offset))
+        torch.manual_seed(int(cfg.seed) + int(seed_offset))
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(int(cfg.seed) + int(seed_offset))
+        amp_enabled = self.device.type == "cuda"
+        use_bf16 = amp_enabled and torch.cuda.is_bf16_supported()
+        amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+        scaler = torch.amp.GradScaler("cuda", enabled=(amp_enabled and not use_bf16))
+
+        alibi_last = self.net._get_alibi_bias(h1_tr.shape[1], valid_mask=None)[:, :, -1:, :]
+        hw = self.net.head.horizon_weights.to(device=self.device, dtype=torch.float32)
+
+        refit_temp = max(1.0, float(cfg.rsi_refit_temp))
+        w_mil_rank = float(cfg.rsi_mil_rank_weight)
+        w_mil_bce = float(cfg.rsi_mil_bce_weight)
+        mil_margin = float(cfg.rsi_mil_margin)
+        mil_temp = max(0.5, float(cfg.rsi_mil_temp))
+        beta_pos = float(cfg.rsi_mil_beta_pos)
+        beta_neg = float(cfg.rsi_mil_beta_neg)
+        hn_frac = float(np.clip(cfg.rsi_mil_hard_neg_frac, 0.10, 0.80))
+        clip_v = float(cfg.logit_clip)
+
+        self.net.train()
+        self.net.tokenizer.eval()
+        self.net.stem.eval()
+        self.net.block1.eval()
+        self.net.intra_engine.eval()
+        self.net.wm_head.eval()
+
+        for _ in range(epochs):
+            pos_perm = rng.permutation(n_pos_s) if n_pos_s > 0 else np.empty(0, dtype=np.int64)
+            neg_perm = rng.permutation(n_neg_s) if n_neg_s > 0 else np.empty(0, dtype=np.int64)
+            src_perm = rng.permutation(len(src_indices)) if len(src_indices) > 0 else np.empty(0, dtype=np.int64)
+
+            for b_i in range(n_batches):
+                if n_pos_s > 0:
+                    p_lo, p_hi = (b_i * n_pos_s) // n_batches, ((b_i + 1) * n_pos_s) // n_batches
+                    p_sel = pos_perm[p_lo:p_hi]
+                    if len(p_sel) < min(6, n_pos_s):
+                        p_sel = rng.choice(n_pos_s, size=min(6, n_pos_s), replace=False)
+                else:
+                    p_sel = np.empty(0, dtype=np.int64)
+
+                if n_neg_s > 0:
+                    n_lo, n_hi = (b_i * n_neg_s) // n_batches, ((b_i + 1) * n_neg_s) // n_batches
+                    n_sel = neg_perm[n_lo:n_hi]
+                    if len(n_sel) < min(10, n_neg_s):
+                        n_sel = rng.choice(n_neg_s, size=min(10, n_neg_s), replace=False)
+                else:
+                    n_sel = np.empty(0, dtype=np.int64)
+
+                idx_parts: list[np.ndarray] = []
+                seg_parts: list[np.ndarray] = []
+                shot_w_l: list[float] = []
+                seg_cur = 0
+
+                for pi in p_sel:
+                    w_arr, sw = pos_shots[int(pi)]
+                    idx_parts.append(w_arr)
+                    seg_parts.append(np.full(len(w_arr), seg_cur, dtype=np.int64))
+                    shot_w_l.append(float(sw))
+                    seg_cur += 1
+
+                for ni in n_sel:
+                    w_arr, sw = neg_shots[int(ni)]
+                    idx_parts.append(w_arr)
+                    seg_parts.append(np.full(len(w_arr), seg_cur, dtype=np.int64))
+                    shot_w_l.append(float(sw))
+                    seg_cur += 1
+
+                if len(src_indices) > 0:
+                    s_lo, s_hi = (b_i * len(src_indices)) // n_batches, ((b_i + 1) * len(src_indices)) // n_batches
+                    if s_hi > s_lo:
+                        s_arr = src_indices[src_perm[s_lo:s_hi]]
+                        idx_parts.append(s_arr)
+                        seg_parts.append(np.full(len(s_arr), -1, dtype=np.int64))
+
+                if not idx_parts:
+                    continue
+
+                b_idx = torch.from_numpy(np.concatenate(idx_parts, axis=0)).to(self.device)
+                b_seg = torch.from_numpy(np.concatenate(seg_parts, axis=0)).to(self.device)
+                n_pos_b, n_neg_b = len(p_sel), len(n_sel)
+
+                optimizer.zero_grad(set_to_none=True)
+                with torch.amp.autocast(device_type="cuda", dtype=amp_dtype, enabled=amp_enabled):
+                    out = self._decode_from_h1_last_step(
+                        h1_tr[b_idx],
+                        ple_tr[b_idx],
+                        xas_tr[b_idx],
+                        tc_tr[b_idx],
+                        alibi_last=alibi_last,
+                        r_b2=r_b2,
+                        use_slow_head=train_head,
+                        pos_cap=pos_cap,
+                        neg_cap=neg_cap,
+                    )
+                    logits_last = out["logits_3h"][:, -1, :].float().clamp(-clip_v, clip_v)
+                    y3_b = y3_tr[b_idx].float()
+                    w3_b = w3_tr[b_idx].float()
+                    bce_3h = F.binary_cross_entropy_with_logits(logits_last / refit_temp, y3_b, reduction="none")
+                    loss = (bce_3h * w3_b * hw[None, :]).sum() / (w3_b * hw[None, :]).sum().clamp_min(1e-6)
+
+                    if n_pos_b >= 2 and n_neg_b >= 2 and (w_mil_rank > 0.0 or w_mil_bce > 0.0):
+                        z_win = out["total_logit"][:, -1].float().clamp(-clip_v, clip_v)
+                        pos_win_m = (b_seg >= 0) & (b_seg < n_pos_b) & (y3_b[:, 0] >= 0.5)
+                        neg_win_m = b_seg >= n_pos_b
+
+                        if bool(pos_win_m.any().item()) and bool(neg_win_m.any().item()):
+                            s_pos_all, c_pos = _segment_log_mean_exp(z_win[pos_win_m], b_seg[pos_win_m], n_pos_b, beta=beta_pos)
+                            s_neg_all, c_neg = _segment_log_mean_exp(z_win[neg_win_m], b_seg[neg_win_m] - n_pos_b, n_neg_b, beta=beta_neg)
+                            vp, vn = c_pos > 0.0, c_neg > 0.0
+                            if int(vp.sum().item()) >= 2 and int(vn.sum().item()) >= 2:
+                                sw_t = torch.tensor(shot_w_l, device=self.device, dtype=torch.float32)
+                                s_pos = s_pos_all[vp]
+                                w_pos = sw_t[:n_pos_b][vp]
+                                w_pos = w_pos / w_pos.mean().clamp_min(1e-6)
+                                s_neg = s_neg_all[vn]
+                                w_neg = sw_t[n_pos_b : n_pos_b + n_neg_b][vn]
+                                w_neg = w_neg / w_neg.mean().clamp_min(1e-6)
+
+                                if w_mil_rank > 0.0:
+                                    diff_all = s_pos[:, None] - s_neg[None, :]
+                                    w_pair_all = w_pos[:, None] * w_neg[None, :]
+                                    loss_rank_all = (F.softplus((mil_margin - diff_all) / mil_temp) * w_pair_all).sum() / w_pair_all.sum().clamp_min(1e-6)
+                                    k_hard = max(2, min(len(s_neg), math.ceil(len(s_neg) * hn_frac)))
+                                    hard_idx = torch.topk(s_neg, k=k_hard, largest=True).indices
+                                    s_neg_h, w_neg_h = s_neg[hard_idx], w_neg[hard_idx]
+                                    diff_h = s_pos[:, None] - s_neg_h[None, :]
+                                    w_pair_h = w_pos[:, None] * w_neg_h[None, :]
+                                    loss_rank_hard = (F.softplus((mil_margin - diff_h) / mil_temp) * w_pair_h).sum() / w_pair_h.sum().clamp_min(1e-6)
+                                    loss = loss + w_mil_rank * (0.65 * loss_rank_hard + 0.35 * loss_rank_all)
+
+                                if w_mil_bce > 0.0:
+                                    bce_p = (F.binary_cross_entropy_with_logits(s_pos / mil_temp, torch.ones_like(s_pos), reduction="none") * w_pos).sum() / w_pos.sum().clamp_min(1e-6)
+                                    bce_n = (F.binary_cross_entropy_with_logits(s_neg / mil_temp, torch.zeros_like(s_neg), reduction="none") * w_neg).sum() / w_neg.sum().clamp_min(1e-6)
+                                    loss = loss + w_mil_bce * (0.5 * bce_p + 0.5 * bce_n)
+
+                    if lam_anc > 0.0:
+                        if head_anchor_pairs:
+                            loss = loss + lam_anc * sum((p - p0).pow(2).sum() for p, p0 in head_anchor_pairs)
+                        if lora_anchor_pairs:
+                            loss = loss + (lam_anc * lora_anc_mult) * sum((p - p0).pow(2).sum() for p, p0 in lora_anchor_pairs)
+
+                if scaler.is_enabled():
+                    scaler.scale(loss).backward()
+                    scaler.unscale_(optimizer)
+                    torch.nn.utils.clip_grad_norm_(trainable, float(cfg.refit_grad_clip))
+                    scaler.step(optimizer)
+                    scaler.update()
+                else:
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(trainable, float(cfg.refit_grad_clip))
+                    optimizer.step()
+                if train_head:
+                    with torch.no_grad():
+                        self.net.head.slow_mono_conj_w2.clamp_min_(0.0)
+            scheduler.step()
+
+        self.net.eval()
+        self.net.freeze_jtext_backbone()
+        return self.net.extract_slow_state_dict(to_cpu=False)
+
+    def _consolidated_v1_refit(
+        self,
+        current_rank: int,
+        *,
+        fold_map: Mapping[int, int],
+        n_folds: int,
+    ) -> dict[str, Any]:
+        """Zero-rejection `V1_clean` Cached-H1 Block-2 LoRA + Cross-Pathway Theorem refit."""
+        cfg = self.cfg
+        tgt_weighted = self.memory.get_unique_target_records_with_weights(current_rank)
+        if not tgt_weighted:
+            return {"v1_fitted": False}
+
+        sched = _v1_rsi_schedule(self.memory.n_target_total, cfg)
+        r_b2_new = int(sched["r_b2"]) if cfg.use_slow_lora else 0
+        train_head = bool(cfg.use_slow_head)
+        if r_b2_new == 0 and (not train_head):
+            return {"v1_fitted": False}
+
+        max_wins = int(sched["max_windows"])
+        X_t_l, FM_t_l, Y3_t_l, W3_t_l, yb_t_l = [], [], [], [], []
+        shot_spans: list[tuple[int, int, int, _V7WindowedShotRecord, float]] = []
+        off = 0
+        for rec, sw in tgt_weighted:
+            m = len(rec.y_bin)
+            fk = fold_map.get(rec.shot_id, self._get_or_assign_persistent_fold(rec.shot_id, rec.is_disrupt, n_folds))
+            X_t_l.append(rec.X_wins)
+            FM_t_l.append(rec.FM_wins)
+            Y3_t_l.append(rec.y_3h)
+            W3_t_l.append(rec.w_3h * float(sw))
+            yb_t_l.append(rec.y_bin)
+            shot_spans.append((off, off + m, int(fk), rec, float(sw)))
+            off += m
+
+        X_tgt = np.concatenate(X_t_l, axis=0)
+        FM_tgt = np.concatenate(FM_t_l, axis=0)
+        Y3_tgt = np.concatenate(Y3_t_l, axis=0)
+        W3_tgt = np.concatenate(W3_t_l, axis=0)
+        yb_tgt = np.concatenate(yb_t_l, axis=0)
+
+        if len(X_tgt) > max_wins:
+            ratio = float(max_wins) / float(len(X_tgt))
+            X_t_l, FM_t_l, Y3_t_l, W3_t_l, yb_t_l = [], [], [], [], []
+            new_spans: list[tuple[int, int, int, _V7WindowedShotRecord, float]] = []
+            off = 0
+            for _, _, fk, rec, sw in shot_spans:
+                m = len(rec.y_bin)
+                take = _sample_even_indices(m, max(2, round(m * ratio)))
+                X_t_l.append(rec.X_wins[take])
+                FM_t_l.append(rec.FM_wins[take])
+                Y3_t_l.append(rec.y_3h[take])
+                W3_t_l.append(rec.w_3h[take] * float(sw))
+                yb_t_l.append(rec.y_bin[take])
+                new_spans.append((off, off + len(take), fk, rec, sw))
+                off += len(take)
+            X_tgt = np.concatenate(X_t_l, axis=0)
+            FM_tgt = np.concatenate(FM_t_l, axis=0)
+            Y3_tgt = np.concatenate(Y3_t_l, axis=0)
+            W3_tgt = np.concatenate(W3_t_l, axis=0)
+            yb_tgt = np.concatenate(yb_t_l, axis=0)
+            shot_spans = new_spans
+
+        h1_tgt, ple_tgt, xas_tgt, tc_tgt_t, _ = self._precompute_h1_cache(X_tgt, FM_tgt, apply_efd=False)
+        y3_tgt_t = torch.from_numpy(Y3_tgt).to(self.device)
+
+        src_replay_w = float(cfg.source_replay_min_weight) + (
+            float(cfg.source_replay_init_weight) - float(cfg.source_replay_min_weight)
+        ) * math.exp(-float(self.memory.n_target_total) / max(1.0, float(cfg.source_replay_decay_shots)))
+
+        has_src = len(self.memory.source_bank) > 0 and src_replay_w > 1e-4
+        if has_src:
+            if self._cached_src_h1 is None:
+                sx_l, sfm_l, sy3_l, sw3_l = [], [], [], []
+                per_s = max(2, 600 // max(1, len(self.memory.source_bank)))
+                for sr in self.memory.source_bank:
+                    tk = _sample_even_indices(len(sr.y_bin), per_s)
+                    sx_l.append(sr.X_wins[tk])
+                    sfm_l.append(sr.FM_wins[tk])
+                    sy3_l.append(sr.y_3h[tk])
+                    sw3_l.append(sr.w_3h[tk])
+                X_src = np.concatenate(sx_l, axis=0)
+                FM_src = np.concatenate(sfm_l, axis=0)
+                Y3_src = np.concatenate(sy3_l, axis=0)
+                W3_src = np.concatenate(sw3_l, axis=0)
+                h1_s, ple_s, xas_s, tc_s, _ = self._precompute_h1_cache(X_src, FM_src, apply_efd=False)
+                y3_s_t = torch.from_numpy(Y3_src).to(self.device)
+                self._cached_src_h1 = (h1_s, {"ple": ple_s, "xas": xas_s, "tc": tc_s}, y3_s_t, Y3_src, W3_src)
+            h1_src, src_d, y3_src_t, Y3_src, W3_src = self._cached_src_h1
+            ple_src, xas_src, tc_src_t = src_d["ple"], src_d["xas"], src_d["tc"]
+        else:
+            h1_src = ple_src = xas_src = tc_src_t = y3_src_t = Y3_src = W3_src = None
+
+        cx_parts: list[np.ndarray] = []
+        cfm_parts: list[np.ndarray] = []
+        cand_spans: list[tuple[int, int, int, str, str, int]] = []
+        ch1_all = cple_all = cxas_all = ctc_all = None
+        if cfg.use_two_pass_hard_neg:
+            c_off = 0
+            for _, _, fk, rec, _ in shot_spans:
+                if (not rec.is_disrupt) and rec.X_cand_wins is not None and len(rec.X_cand_wins) > 0:
+                    assert rec.FM_cand_wins is not None
+                    mc = len(rec.X_cand_wins)
+                    cx_parts.append(rec.X_cand_wins)
+                    cfm_parts.append(rec.FM_cand_wins)
+                    cand_spans.append((c_off, c_off + mc, fk, rec.outcome_kind, rec.ip_band, rec.shot_id))
+                    c_off += mc
+            if cx_parts:
+                ch1_all, cple_all, cxas_all, ctc_all, _ = self._precompute_h1_cache(
+                    np.concatenate(cx_parts, axis=0),
+                    np.concatenate(cfm_parts, axis=0),
+                    apply_efd=False,
+                )
+
+        cur_slow_state = (
+            {k: v.to(self.device) for k, v in self._v1_oof_states[0].items()}
+            if self._v1_oof_states
+            else self.net.extract_slow_state_dict(to_cpu=False)
+        )
+        anchor_state = self._capture_init_slow_anchors(cur_slow_state)
+        cur_rb2 = int(self._active_r_b2) if (self._version > 0 and cfg.use_slow_lora) else 0
+        cur_sh = bool(self._version > 0 and train_head)
+        alibi_last = self.net._get_alibi_bias(h1_tgt.shape[1], valid_mask=None)[:, :, -1:, :]
+        pos_cap_new = float(sched["pos_cap"])
+        neg_cap_new = float(sched["neg_cap"])
+
+        def _eval_h1_logits(
+            state_dict: Mapping[str, torch.Tensor],
+            h1_e: torch.Tensor,
+            ple_e: torch.Tensor,
+            xas_e: torch.Tensor,
+            tc_e: torch.Tensor,
+            *,
+            rb2: int,
+            sh: bool,
+            pcap: float,
+        ) -> np.ndarray:
+            self.net.load_slow_state_dict(state_dict)
+            self.net.eval()
+            preds_l: list[np.ndarray] = []
+            with torch.no_grad():
+                for b0 in range(0, h1_e.shape[0], 512):
+                    b1 = min(h1_e.shape[0], b0 + 512)
+                    oe = self._decode_from_h1_last_step(
+                        h1_e[b0:b1],
+                        ple_e[b0:b1],
+                        xas_e[b0:b1],
+                        tc_e[b0:b1],
+                        alibi_last=alibi_last,
+                        r_b2=rb2,
+                        use_slow_head=sh,
+                        pos_cap=pcap,
+                        neg_cap=neg_cap_new,
+                    )
+                    preds_l.append(oe["total_logit"][:, -1].float().clamp(-cfg.logit_clip, cfg.logit_clip).detach().cpu().numpy())
+            return np.concatenate(preds_l, axis=0)
+
+        cand_span_by_sid: dict[int, tuple[int, int]] = {}
+        sc_cand_all: np.ndarray | None = None
+        if cfg.use_two_pass_hard_neg and ch1_all is not None and cple_all is not None and cxas_all is not None and ctc_all is not None:
+            sc_cand_all = _eval_h1_logits(
+                cur_slow_state, ch1_all, cple_all, cxas_all, ctc_all, rb2=cur_rb2, sh=cur_sh, pcap=self._active_pos_cap
+            )
+            for clo, chi, _, _, _, csid in cand_spans:
+                cand_span_by_sid[csid] = (clo, chi)
+
+        def _build_fold_tensors(exclude_fold: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, list[tuple[np.ndarray, bool, float]], np.ndarray]:
+            tr_mask = np.ones(len(X_tgt), dtype=bool)
+            for lo, hi, s_fk, _, _ in shot_spans:
+                if s_fk == exclude_fold:
+                    tr_mask[lo:hi] = False
+            tr_idx_np = np.flatnonzero(tr_mask)
+            if len(tr_idx_np) == 0:
+                tr_idx_np = np.arange(len(X_tgt), dtype=np.int64)
+                tr_mask[:] = True
+            orig_to_local = np.full(len(X_tgt), -1, dtype=np.int64)
+            orig_to_local[tr_idx_np] = np.arange(len(tr_idx_np), dtype=np.int64)
+
+            tr_idx = torch.from_numpy(tr_idx_np).to(self.device)
+            h1_l = [h1_tgt[tr_idx]]
+            ple_l = [ple_tgt[tr_idx]]
+            xas_l = [xas_tgt[tr_idx]]
+            tc_l = [tc_tgt_t[tr_idx]]
+            y3_l = [y3_tgt_t[tr_idx]]
+
+            w3_np = W3_tgt[tr_mask].copy()
+            for h_i in range(3):
+                w3_np[:, h_i] = _balance_binary_weights(Y3_tgt[tr_mask, h_i], w3_np[:, h_i]).astype(np.float32)
+            tgt_mass = float(np.sum(w3_np[:, 0]))
+            w3_l = [torch.from_numpy(w3_np).to(self.device)]
+
+            fp_mult = float(cfg.rsi_fp_shot_mult)
+            lo_mult = float(cfg.rsi_low_ip_neg_mult)
+            k_cand = max(0, int(cfg.rsi_mil_cand_top_k))
+            cand_local_by_sid: dict[int, np.ndarray] = {}
+            cur_offset = len(tr_idx_np)
+
+            if cfg.use_two_pass_hard_neg and k_cand > 0 and ch1_all is not None and cple_all is not None and cxas_all is not None and ctc_all is not None and sc_cand_all is not None:
+                sel_c_global: list[np.ndarray] = []
+                sel_c_mults: list[np.ndarray] = []
+                for _, _, fk, rec_s, _ in shot_spans:
+                    if rec_s.is_disrupt or fk == exclude_fold or rec_s.shot_id not in cand_span_by_sid:
+                        continue
+                    clo, chi = cand_span_by_sid[rec_s.shot_id]
+                    if chi <= clo:
+                        continue
+                    sc_sub = sc_cand_all[clo:chi]
+                    k_take = min(k_cand, len(sc_sub))
+                    top_loc = np.argsort(sc_sub)[::-1][:k_take]
+                    sel_c_global.append(clo + top_loc)
+                    sm = (fp_mult if rec_s.outcome_kind == "FP" else 1.0) * (lo_mult if rec_s.ip_band == "low" else 1.0)
+                    sel_c_mults.append(np.full(k_take, sm, dtype=np.float64))
+                    cand_local_by_sid[rec_s.shot_id] = np.arange(cur_offset, cur_offset + k_take, dtype=np.int64)
+                    cur_offset += k_take
+                if sel_c_global:
+                    cg = np.concatenate(sel_c_global, axis=0)
+                    cm = np.concatenate(sel_c_mults, axis=0)
+                    cg_t = torch.from_numpy(cg).to(self.device)
+                    m_hn = len(cg)
+                    rel_w = cm / max(float(np.mean(cm)), 1e-6)
+                    hn_mass = float(getattr(cfg, "rsi_hn_mass_frac", 0.35))
+                    base_hn_w = float(cfg.rsi_hn_weight) * (tgt_mass * hn_mass / max(1, m_hn))
+                    w_hn_arr = (base_hn_w * rel_w[:, None] * np.ones((1, 3))).astype(np.float32)
+                    h1_l.append(ch1_all[cg_t])
+                    ple_l.append(cple_all[cg_t])
+                    xas_l.append(cxas_all[cg_t])
+                    tc_l.append(ctc_all[cg_t])
+                    y3_l.append(torch.zeros((m_hn, 3), dtype=torch.float32, device=self.device))
+                    w3_l.append(torch.from_numpy(w_hn_arr).to(self.device))
+
+            shot_groups: list[tuple[np.ndarray, bool, float]] = []
+            for lo, hi, s_fk, rec_s, sw in shot_spans:
+                if s_fk == exclude_fold or hi <= lo:
+                    continue
+                loc_main = orig_to_local[lo:hi]
+                loc_all = (
+                    np.concatenate([loc_main, cand_local_by_sid[rec_s.shot_id]], axis=0)
+                    if (not rec_s.is_disrupt and rec_s.shot_id in cand_local_by_sid)
+                    else loc_main
+                )
+                s_weight = float(sw)
+                if not rec_s.is_disrupt:
+                    if rec_s.outcome_kind == "FP":
+                        s_weight *= fp_mult
+                    if rec_s.ip_band == "low":
+                        s_weight *= lo_mult
+                shot_groups.append((loc_all, bool(rec_s.is_disrupt), s_weight))
+
+            src_local_idx = np.empty(0, dtype=np.int64)
+            if has_src and h1_src is not None and ple_src is not None and xas_src is not None and tc_src_t is not None and y3_src_t is not None and Y3_src is not None and W3_src is not None:
+                w3_s = W3_src.copy()
+                for h_i in range(3):
+                    w3_s[:, h_i] = _balance_binary_weights(Y3_src[:, h_i], w3_s[:, h_i]).astype(np.float32)
+                s_scale = src_replay_w * tgt_mass / max(float(np.sum(w3_s[:, 0])), 1e-6)
+                n_s_rows = int(h1_src.shape[0])
+                src_local_idx = np.arange(cur_offset, cur_offset + n_s_rows, dtype=np.int64)
+                h1_l.append(h1_src)
+                ple_l.append(ple_src)
+                xas_l.append(xas_src)
+                tc_l.append(tc_src_t)
+                y3_l.append(y3_src_t)
+                w3_l.append(torch.from_numpy((w3_s * s_scale).astype(np.float32)).to(self.device))
+
+            return (
+                torch.cat(h1_l, dim=0),
+                torch.cat(ple_l, dim=0),
+                torch.cat(xas_l, dim=0),
+                torch.cat(tc_l, dim=0),
+                torch.cat(y3_l, dim=0),
+                torch.cat(w3_l, dim=0),
+                shot_groups,
+                src_local_idx,
+            )
+
+        oof_states: list[dict[str, torch.Tensor]] = []
+        oof_preds = np.zeros(len(X_tgt), dtype=np.float64)
+        new_oof_cand = np.empty(int(ch1_all.shape[0]), dtype=np.float64) if ch1_all is not None else None
+        for fk in range(n_folds):
+            h1_f, ple_f, xas_f, tc_f, y3_f, w3_f, sg_f, src_i_f = _build_fold_tensors(exclude_fold=fk)
+            st_f = self._fit_v1_slow_mil_on_h1(
+                h1_f,
+                ple_f,
+                xas_f,
+                tc_f,
+                y3_f,
+                w3_f,
+                sg_f,
+                src_i_f,
+                init_state=cur_slow_state,
+                anchor_state=anchor_state,
+                r_b2=r_b2_new,
+                train_head=train_head,
+                sched=sched,
+                seed_offset=100 + self._version * 7 + fk,
+            )
+            oof_states.append(st_f)
+            va_idx_l: list[int] = []
+            va_cidx_l: list[int] = []
+            for lo, hi, s_fk, rec_s, _ in shot_spans:
+                if s_fk == fk:
+                    va_idx_l.extend(range(lo, hi))
+                    if new_oof_cand is not None and rec_s.shot_id in cand_span_by_sid:
+                        clo, chi = cand_span_by_sid[rec_s.shot_id]
+                        va_cidx_l.extend(range(clo, chi))
+            if va_idx_l:
+                va_t = torch.from_numpy(np.asarray(va_idx_l, dtype=np.int64)).to(self.device)
+                oof_preds[va_idx_l] = _eval_h1_logits(
+                    st_f, h1_tgt[va_t], ple_tgt[va_t], xas_tgt[va_t], tc_tgt_t[va_t], rb2=r_b2_new, sh=train_head, pcap=pos_cap_new
+                )
+            if new_oof_cand is not None and va_cidx_l and ch1_all is not None and cple_all is not None and cxas_all is not None and ctc_all is not None:
+                vct = torch.from_numpy(np.asarray(va_cidx_l, dtype=np.int64)).to(self.device)
+                new_oof_cand[va_cidx_l] = _eval_h1_logits(
+                    st_f, ch1_all[vct], cple_all[vct], cxas_all[vct], ctc_all[vct], rb2=r_b2_new, sh=train_head, pcap=pos_cap_new
+                )
+
+        # Blend slowly at early shots for smooth stabilization (zero rejection!)
+        min_cls = min(self.memory.n_target_d, self.memory.n_target_n)
+        mix_alpha = float(min_cls) / float(min_cls + max(1.0, float(cfg.rsi_mix_half_shots)))
+        blend_a = mix_alpha if self._version == 0 else float(np.clip(cfg.rsi_update_blend_alpha, 0.25, 1.0))
+
+        def _blend_st(s_old: Mapping[str, torch.Tensor], s_new: Mapping[str, torch.Tensor], a: float) -> dict[str, torch.Tensor]:
+            out_s: dict[str, torch.Tensor] = {}
+            for k, v_new in s_new.items():
+                if k.endswith("slow_out_scale") or k not in s_old:
+                    out_s[k] = v_new.detach().clone()
+                else:
+                    out_s[k] = ((1.0 - a) * s_old[k] + a * v_new).detach().clone()
+            return out_s
+
+        final_oof_states = [_blend_st(cur_slow_state, st_f, blend_a) for st_f in oof_states]
+
+        # Compute shot-level V1 OOF metrics + recency-weighted normal q84 (`_v1_q84_oof_n`)
+        sy_l: list[int] = []
+        sp_l: list[float] = []
+        norm_pks: list[float] = []
+        norm_ws: list[float] = []
+        hl = max(1.0, float(cfg.triview_recency_half_life))
+        r_base = float(cfg.triview_recency_base)
+        r_gain = float(cfg.triview_recency_gain)
+        for lo, hi, _, rec_s, _ in shot_spans:
+            if hi <= lo:
+                continue
+            if rec_s.is_disrupt:
+                pos_m = rec_s.y_bin[: hi - lo] >= 0.5 if len(rec_s.y_bin) == (hi - lo) else (yb_tgt[lo:hi] >= 0.5)
+                pk_s = float(np.max(oof_preds[lo:hi][pos_m])) if np.any(pos_m) else float(np.max(oof_preds[lo:hi]))
+            else:
+                pk_s = float(np.max(oof_preds[lo:hi]))
+                if new_oof_cand is not None and rec_s.shot_id in cand_span_by_sid:
+                    clo, chi = cand_span_by_sid[rec_s.shot_id]
+                    if chi > clo:
+                        pk_s = max(pk_s, float(np.max(new_oof_cand[clo:chi])))
+                age = max(0, int(current_rank) - int(rec_s.rank))
+                w_rec = r_base + r_gain * math.exp(-float(age) / hl)
+                norm_pks.append(pk_s)
+                norm_ws.append(w_rec)
+            sy_l.append(1 if rec_s.is_disrupt else 0)
+            sp_l.append(pk_s)
+
+        v1_auc = float(roc_auc_score(np.asarray(sy_l, dtype=bool), np.asarray(sp_l, dtype=np.float64))) if (len(sy_l) >= 4 and len(set(sy_l)) >= 2) else 0.5
+        v1_q84 = _weighted_quantile_np(np.asarray(norm_pks, dtype=np.float64), np.asarray(norm_ws, dtype=np.float64), 0.84) if norm_pks else 0.0
+
+        self._v1_oof_states = [{k: v.detach().clone() for k, v in st_f.items()} for st_f in final_oof_states]
+        self._v1_q84_oof_n = float(v1_q84)
+        self._active_r_b1 = 0
+        self._active_r_b2 = r_b2_new
+        self._active_pos_cap = pos_cap_new
+        self._active_neg_cap = neg_cap_new
+        self.net.load_slow_state_dict(self._v1_oof_states[0])
+        self.net.freeze_jtext_backbone()
+        self.net.eval()
+        return {"v1_fitted": True, "v1_oof_auc": float(v1_auc), "v1_q84_oof_n": float(v1_q84)}
+
+    def _consolidated_triview_rsi_refit(self, current_rank: int) -> dict[str, Any]:
+        cfg = self.cfg
+        max_hist = max(16, int(cfg.triview_max_history_shots))
+        hist = self._triview_records[-max_hist:]
+        if not hist:
+            return {"refit_happened": False}
+
+        n_folds = max(2, int(cfg.n_oof_folds))
+        pos_cnt = sum(1 for r in hist if r.is_disrupt)
+        neg_cnt = sum(1 for r in hist if not r.is_disrupt)
+        if pos_cnt < n_folds or neg_cnt < n_folds:
+            n_folds = min(pos_cnt, neg_cnt)
+        if n_folds < 2:
+            return {"refit_happened": False}
+
+        fold_map: dict[int, int] = {
+            r.shot_id: self._get_or_assign_persistent_fold(r.shot_id, r.is_disrupt, n_folds) for r in hist
+        }
+        n_tot = int(self.memory.n_target_total)
+        w_prior_cur = float(
+            float(cfg.triview_prior_w0)
+            * math.exp(-float(n_tot) / max(1.0, float(cfg.triview_prior_decay_shots)))
+        )
+
+        n_h = len(hist)
+        hl = max(1.0, float(cfg.triview_recency_half_life))
+        r_base = float(cfg.triview_recency_base)
+        r_gain = float(cfg.triview_recency_gain)
+        fp_mult = float(cfg.fp_crossing_weight)
+        weighted: list[tuple[_TriViewSlowRecord, float]] = []
+        rec_weights = np.zeros(n_h, dtype=np.float64)
+        for idx_r, r in enumerate(hist):
+            w = r_base + r_gain * math.exp(-float(n_h - 1 - idx_r) / hl)
+            rec_weights[idx_r] = w
+            if (not r.is_disrupt) and r.is_fp:
+                w *= fp_mult
+            weighted.append((r, w))
+        pos_w = float(neg_cnt) / float(max(1, pos_cnt))
+
+        raw_specs = [
+            ("causal_tf", float(cfg.triview_w_causal_tf)),
+            ("ft_group", float(cfg.triview_w_ft_group)),
+            ("realmlp", float(cfg.triview_w_realmlp)),
+        ]
+        view_specs = [(vn, vw) for vn, vw in raw_specs if vw > 0.0]
+        if not view_specs:
+            view_specs = [("realmlp", 0.60), ("causal_tf", 0.40)]
+        w_sum = sum(vw for _, vw in view_specs)
+        view_specs = [(vn, vw / w_sum) for vn, vw in view_specs]
+
+        n_ep = max(2, int(cfg.triview_epochs))
+        new_bundles: list[list[tuple[str, float, nn.Module]]] = []
+        y_shots = np.array([1 if r.is_disrupt else 0 for r in hist], dtype=np.int32)
+        oof_sc = np.zeros(n_h, dtype=np.float64)
+
+        for fk in range(n_folds):
+            tr_p = [p for p in weighted if fold_map[p[0].shot_id] != fk]
+            va_pairs = [(j, r) for j, r in enumerate(hist) if fold_map[r.shot_id] == fk]
+            va_l = [r for _, r in va_pairs]
+            med_fk, iqr_fk, knots_fk = _fit_triview_knots([p[0] for p in tr_p])
+            bundle_fk: list[tuple[str, float, nn.Module]] = []
+            for vi, (vname, vw) in enumerate(view_specs):
+                seed_v = int(cfg.seed) + 100 + self._version * 19 + fk * 5 + vi
+                net_v = self._fit_triview_single_view(
+                    vname, tr_p, va_l, med_fk, iqr_fk, knots_fk, pos_w, w_prior_cur, n_ep, seed_v
+                )
+                bundle_fk.append((vname, vw, net_v))
+            if va_pairs:
+                va_idx = [j for j, _ in va_pairs]
+                oof_sc[va_idx] = self._eval_triview_bundle_shots(bundle_fk, va_l, w_prior_cur)
+            new_bundles.append(bundle_fk)
+
+        nm_mil = y_shots == 0
+        mil_q84_oof_n = (
+            _weighted_quantile_np(oof_sc[nm_mil], rec_weights[nm_mil], 0.84)
+            if bool(np.any(nm_mil))
+            else 0.0
+        )
+
+        if len(np.unique(y_shots)) >= 2:
+            yb = y_shots >= 1
+            oof_auc = float(roc_auc_score(yb, oof_sc))
+            oof_p10 = _compute_pauc_norm(yb, oof_sc, 0.10)
+            oof_t15 = _compute_tpr_at_fpr_np(yb, oof_sc, 0.15)
+            u_new = 0.50 * oof_auc + 0.35 * oof_p10 + 0.15 * oof_t15
+            tr_sc = self._eval_triview_bundle_shots(new_bundles[0], hist, w_prior_cur)
+            train_auc = float(roc_auc_score(yb, tr_sc))
+        else:
+            oof_auc, oof_p10, oof_t15, u_new, train_auc = 0.5, 0.0, 0.0, 0.25, 0.5
+
+        v1_tel: dict[str, Any] = {}
+        if bool(cfg.use_v1_pathway_slow) and bool(cfg.use_slow_head):
+            v1_tel = self._consolidated_v1_refit(current_rank, fold_map=fold_map, n_folds=n_folds)
+
+        self._triview_fold_bundles = new_bundles
+        self._oof_fold_map = fold_map
+        self._triview_w_prior = w_prior_cur
+        self._mil_q84_oof_n = float(mil_q84_oof_n)
+        self._version += 1
+        self._rsi_accepted_count += 1
+        self._live_vs_oof_offset_ema = 0.0
+
+        self.net.freeze_jtext_backbone()
+        self.net.eval()
+        if self._source_fitted:
+            cur_fp = self.net.frozen_backbone_fingerprint()
+            if cur_fp != self._initial_frozen_fp:  # pragma: no cover
+                raise RuntimeError(
+                    f"Frozen Source Backbone mutated during TriView refit! {cur_fp} != {self._initial_frozen_fp}"
+                )
+
+        sched = _v1_rsi_schedule(self.memory.n_target_total, cfg) if v1_tel.get("v1_fitted") else phystt_wm_rsi_schedule(self.memory.n_target_total, cfg)
+        tel = {
+            "refit_happened": True,
+            "version": int(self._version),
+            "train_auc": float(train_auc),
+            "oof_auc": float(oof_auc),
+            "oof_shot_auc": float(oof_auc),
+            "oof_pauc10": float(oof_p10),
+            "oof_tpr15": float(oof_t15),
+            "train_vs_oof_auc_gap": float(train_auc - oof_auc),
+            "u_cur": float(u_new),
+            "u_new": float(u_new),
+            "best_ep_ens": int(n_ep),
+            "triview_w_prior": float(w_prior_cur),
+            "mil_q84_oof_n": float(self._mil_q84_oof_n),
+            "v1_oof_auc": v1_tel.get("v1_oof_auc"),
+            "v1_q84_oof_n": float(self._v1_q84_oof_n),
+            "rsi_cap_s": float(sched["s"]),
+            "active_r_b1": 0,
+            "active_r_b2": int(self._active_r_b2),
+            "active_pos_cap": float(self._active_pos_cap),
+            "active_neg_cap": float(self._active_neg_cap),
+            "rsi_gate_accepted": True,
+            "rsi_accepted_count": int(self._rsi_accepted_count),
+            "rsi_rejected_count": int(self._rsi_rejected_count),
+            "oof_origin_shift": 0.0,
+            "oof_scale_factor": 1.0,
+            "frozen_backbone_fingerprint": self.frozen_backbone_fingerprint(),
+        }
+        self._last_refit_telemetry = tel
+        return tel
+
     def _consolidated_rsi_refit(self, current_rank: int) -> dict[str, Any]:
+        if bool(self.cfg.use_triview_slow):
+            return self._consolidated_triview_rsi_refit(current_rank)
         _ = current_rank
         cfg = self.cfg
         recs = self._select_recency_mil_records()
@@ -6577,7 +8388,7 @@ class PhysTTWMModel:
 
         # Obtain frozen J-TEXT score & stem representations from cache (0 extra GPU calls when scored right before)
         if self._last_src_cache is not None and self._last_src_cache[0] == len(X):
-            _, z_jtext_seq, p_slow_seq, thm_seq, h1_seq_t, h_pool_t = self._last_src_cache
+            _, z_jtext_seq, p_slow_seq, thm_seq, h1_seq_t, h_pool_t, p_mod_seq, _ = self._last_src_cache
         else:
             with torch.no_grad():
                 xt_p = torch.from_numpy(X[None, :, :]).to(self.device)
@@ -6589,11 +8400,24 @@ class PhysTTWMModel:
                 )
                 z_jtext_seq = dec_p["base_total_logit"][0].clamp(-cfg.logit_clip, cfg.logit_clip).detach().cpu().numpy().astype(np.float64)
                 p_slow_seq = dec_p["p_monotone_skip"][0].detach().cpu().numpy().astype(np.float64)
+                p_mod_seq = dec_p["p_logits"][0].detach().cpu().numpy().astype(np.float64)
                 thm_seq = dec_p["thm_contrib"][0].detach().cpu().numpy().astype(np.float64)
                 h_pool_t = dec_p["h_pool"][0].detach()
 
-        # Cache full-shot causal arrays for normal shots (`<= 160` shots) so T6 OOF recalibration matches live 100%
+        tc_tv_seq = (
+            compute_causal_temp_ctx_np(p_mod_seq.astype(np.float64), z_jtext_seq.astype(np.float64)).astype(np.float32)
+            if (cfg.use_triview_slow and len(X) > 0)
+            else np.empty((0, N_TEMP_CTX_DIM), dtype=np.float32)
+        )
+
+        # Cache full-shot causal arrays for normal shots (`<= 200` shots) so T6 OOF recalibration matches live 100%
         if (not is_disrupt) and len(X) >= 2:
+            if len(z_jtext_seq) > 0:
+                pk_v0_n = float(np.max(z_jtext_seq))
+                if math.isfinite(pk_v0_n):
+                    self._v0_norm_peaks.append(pk_v0_n)
+                    if len(self._v0_norm_peaks) > 128:
+                        self._v0_norm_peaks = self._v0_norm_peaks[-128:]
             res_e_seq = (
                 np.asarray(risk_out.wm_residual_energy, dtype=np.float32)
                 if (risk_out is not None and hasattr(risk_out, "wm_residual_energy") and len(risk_out.wm_residual_energy) == len(X))
@@ -6611,24 +8435,34 @@ class PhysTTWMModel:
                 if (db2_raw is not None and len(db2_raw) == len(X))
                 else np.zeros(len(X), dtype=np.float64)
             )
+            grp_cache = (
+                np.asarray(wm_grp_raw, dtype=np.float32)
+                if (cfg.use_fast_intra and wm_grp_raw is not None and len(wm_grp_raw) == len(X))
+                else np.zeros((len(X), N_WM_GROUPS), dtype=np.float32)
+            )
             self._oof_normal_cache[sid] = {
                 "X": X.astype(np.float32, copy=True),
                 "fm": fm.astype(np.float32, copy=True),
+                "ip_band": str(band),
                 "z_jtext": z_jtext_seq.astype(np.float32, copy=True),
                 "p_slow": p_slow_seq.astype(np.float32, copy=True),
+                "p_mod": p_mod_seq.astype(np.float32, copy=True),
                 "thm": thm_seq.astype(np.float32, copy=True),
+                "tc_triview": tc_tv_seq.astype(np.float32, copy=True),
+                "group_scores": grp_cache.astype(np.float32, copy=True),
                 "h1_prefix": h1_seq_t[0].detach().cpu().numpy().astype(np.float32),
                 "wm_excess": wm_ch_res_seq.astype(np.float32, copy=True),
                 "res_energy": res_e_seq,
                 "wm_res_logit": wm_res_l_seq,
                 "delta_b2_ttt": db2_seq,
             }
-            if len(self._oof_normal_cache) > 160:
+            max_oof_c = max(160, int(cfg.oof_normal_cache_size))
+            if len(self._oof_normal_cache) > max_oof_c:
                 oldest_k = next(iter(self._oof_normal_cache))
                 del self._oof_normal_cache[oldest_k]
 
-            # Track exact live-vs-OOF offset (comparing full-shot live peak vs single-fold OOF peak when v > 0)
-            if risk_out is not None and len(risk_out.total_logit) >= 2:
+            # Track exact live-vs-OOF offset only in legacy ShotMIL mode (TriView has zero shift)
+            if (not cfg.use_triview_slow) and risk_out is not None and len(risk_out.total_logit) >= 2:
                 era_cur = 1 if prev_ver > 0 else 0
                 if era_cur != self._live_oof_era_ver:
                     self._live_oof_deltas.clear()
@@ -6738,42 +8572,73 @@ class PhysTTWMModel:
                 is_fp_or_hard_neg=bool(rec.is_fp_crossing or rec.is_hard_neg),
             )
 
-        mil_rec = self._build_shot_mil_seq_record(
-            X,
-            times,
-            fm,
-            wm_ch_res_seq,
-            z_jtext_seq,
-            is_disrupt=bool(is_disrupt),
-            down_time=down_time,
-            fls_onset_ms=onset_for_mine,
-            scores=scores,
-            outcome_kind=kind,
-            shot_id=sid,
-            rank=r_idx,
-            rec_wm=rec,
-        )
-        if mil_rec is not None:
-            if sid in self._shot_mil_by_sid:
-                old_r = self._shot_mil_by_sid[sid]
-                self._shot_mil_records = [r for r in self._shot_mil_records if r.shot_id != sid]
-                _ = old_r
-            self._shot_mil_records.append(mil_rec)
-            self._shot_mil_by_sid[sid] = mil_rec
-            self._get_or_assign_persistent_fold(sid, bool(is_disrupt), max(2, int(cfg.n_oof_folds)))
+        if cfg.use_triview_slow:
+            tv_rec = self._build_triview_slow_record(
+                X,
+                times,
+                fm,
+                p_mod_seq,
+                thm_seq,
+                z_jtext_seq,
+                band,
+                wm_grp_raw,
+                tc_precomp=tc_tv_seq,
+                is_disrupt=bool(is_disrupt),
+                down_time=down_time,
+                outcome_kind=kind,
+                scores=scores,
+                shot_id=sid,
+                rank=r_idx,
+            )
+            if tv_rec is not None:
+                if sid in self._triview_by_sid:
+                    self._triview_records = [r for r in self._triview_records if r.shot_id != sid]
+                self._triview_records.append(tv_rec)
+                self._triview_by_sid[sid] = tv_rec
+                max_tv_buf = max(32, int(cfg.triview_max_history_shots) + 64)
+                if len(self._triview_records) > max_tv_buf:
+                    drop_r = self._triview_records.pop(0)
+                    self._triview_by_sid.pop(drop_r.shot_id, None)
+                self._get_or_assign_persistent_fold(sid, bool(is_disrupt), max(2, int(cfg.n_oof_folds)))
+        else:
+            mil_rec = self._build_shot_mil_seq_record(
+                X,
+                times,
+                fm,
+                wm_ch_res_seq,
+                z_jtext_seq,
+                is_disrupt=bool(is_disrupt),
+                down_time=down_time,
+                fls_onset_ms=onset_for_mine,
+                scores=scores,
+                outcome_kind=kind,
+                shot_id=sid,
+                rank=r_idx,
+                rec_wm=rec,
+            )
+            if mil_rec is not None:
+                if sid in self._shot_mil_by_sid:
+                    old_r = self._shot_mil_by_sid[sid]
+                    self._shot_mil_records = [r for r in self._shot_mil_records if r.shot_id != sid]
+                    _ = old_r
+                self._shot_mil_records.append(mil_rec)
+                self._shot_mil_by_sid[sid] = mil_rec
+                self._get_or_assign_persistent_fold(sid, bool(is_disrupt), max(2, int(cfg.n_oof_folds)))
 
         self.memory.add_target_shot(rec)
         self._shots_since_refit += 1
 
-        refit_every = (
-            cfg.refit_every_early
-            if self.memory.n_target_total < cfg.refit_late_after_shots
-            else cfg.refit_every_late
-        )
+        n_tot = int(self.memory.n_target_total)
+        if n_tot < int(cfg.refit_mid_after_shots):
+            refit_every = int(cfg.refit_every_early)
+        elif n_tot < int(cfg.refit_late_after_shots):
+            refit_every = int(cfg.refit_every_mid)
+        else:
+            refit_every = int(cfg.refit_every_late)
         ready = (
             self.memory.n_target_d >= int(cfg.min_support_per_class)
             and self.memory.n_target_n >= int(cfg.min_support_per_class)
-            and self._shots_since_refit >= int(refit_every)
+            and (self._shots_since_refit >= refit_every or (self._version == 0 and n_tot >= refit_every))
         )
         refit_tel: dict[str, Any] = {}
         refit_happened = False
@@ -6782,7 +8647,9 @@ class PhysTTWMModel:
             refit_happened = bool(refit_tel.get("refit_happened", False))
             self._shots_since_refit = 0
 
-        if prev_ver == 0 and int(self._version) > 0:
+        if cfg.use_triview_slow:
+            self._live_vs_oof_offset_ema = 0.0
+        elif prev_ver == 0 and int(self._version) > 0:
             self._live_oof_deltas.clear()
             self._live_oof_era_ver = 1
             self._live_vs_oof_offset_ema = 0.0
@@ -6859,6 +8726,21 @@ class PhysTTWMModel:
             cfg = copy.deepcopy(config)
         else:
             raw_cfg = {k: v for k, v in dict(payload.get("cfg", {})).items() if k in valid_keys}
+            if "use_v1_pathway_slow" not in raw_cfg:
+                for legacy_k in (
+                    "refit_every_early",
+                    "refit_every_mid",
+                    "refit_mid_after_shots",
+                    "refit_every_late",
+                    "refit_late_after_shots",
+                    "fp_crossing_weight",
+                    "recency_max_shots",
+                    "triview_w_causal_tf",
+                    "triview_w_ft_group",
+                    "triview_w_realmlp",
+                    "m3_intra_late_scale",
+                ):
+                    raw_cfg.pop(legacy_k, None)
             if ablation_mode is not None:
                 ab_cfg = asdict(PhysTTWMConfig.for_ablation(ablation_mode))
                 for k in (
@@ -7044,12 +8926,15 @@ __all__ = [
     "WM_GROUP_CHANNELS",
     "WM_GROUP_INDICES",
     "WM_GROUP_NAMES",
+    "CausalTransformerV2",
     "DisruptionWMHead",
+    "FTGroupTransformerV2",
     "PhysTTWMConfig",
     "PhysTTWMModel",
     "PhysTTWMNet",
     "PhysTTWMOOFScorer",
     "PhysTTWMRiskOutput",
+    "RealMLPPLEV2",
     "ShotMILCausalTransformerAdapter",
     "WorldModelHead",
     "WorldModelIntraTTT",

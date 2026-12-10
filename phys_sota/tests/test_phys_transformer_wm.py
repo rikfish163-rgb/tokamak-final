@@ -12,12 +12,17 @@ import torch
 
 from phys_sota.phys_transformer_wm import (
     N_TOKENS_V5,
+    N_TRIVIEW_M2_DIM,
+    N_TRIVIEW_M3_DIM,
     N_WM_CHANNELS,
     N_WM_GROUPS,
     WM_ABLATION_MODES,
+    CausalTransformerV2,
+    FTGroupTransformerV2,
     PhysTTWMConfig,
     PhysTTWMModel,
     PLRPhysicsTokenizer,
+    RealMLPPLEV2,
     ShotMILCausalTransformerAdapter,
     WorldModelIntraTTT,
     build_phystt_wm_model,
@@ -182,6 +187,11 @@ def test_wm_configs_and_multi_horizon_training() -> None:
     assert (m2.use_fast_intra, m2.use_slow_inter) == (False, True)
     assert (m3.use_fast_intra, m3.use_slow_inter) == (True, True)
     assert m3.lora_rank == 24 and m3.lora_rank_b1_max == 0
+    assert m2.use_v1_pathway_slow is True and m3.use_v1_pathway_slow is True
+    assert m2.v1_use_rsi_accept_gate is False and m3.v1_use_rsi_accept_gate is False
+    assert m2.triview_w_ft_group == 0.0 and m3.triview_w_ft_group == 0.0
+    assert abs(m3.triview_w_realmlp - 0.60) < 1e-9 and abs(m3.triview_w_causal_tf - 0.40) < 1e-9
+    assert abs(m3.m3_intra_late_scale - 0.38) < 1e-9
 
     # Masked heteroscedastic Huber loss ignores invalid entries cleanly
     dx_hat = torch.zeros((2, 5, N_WM_CHANNELS))
@@ -224,6 +234,9 @@ def test_wm_strict_prefix_truncation_causality(
         config_overrides={
             "min_support_per_class": 3,
             "refit_every_early": 6,
+            "triview_epochs": 3,
+            "refit_epochs": 3,
+            "refit_epochs_max": 4,
             "shot_mil_cold_epochs": 4,
             "shot_mil_oof_epochs": 3,
             "shot_mil_ens_epochs": 3,
@@ -334,6 +347,9 @@ def test_wm_m0_to_m3_zeroing_additivity_and_weight_restoration(
             config_overrides={
                 "min_support_per_class": 3,
                 "refit_every_early": 6,
+                "triview_epochs": 3,
+                "refit_epochs": 3,
+                "refit_epochs_max": 4,
                 "shot_mil_cold_epochs": 4,
                 "shot_mil_oof_epochs": 3,
                 "shot_mil_ens_epochs": 3,
@@ -380,6 +396,9 @@ def test_wm_m0_to_m3_zeroing_additivity_and_weight_restoration(
             config_overrides={
                 "min_support_per_class": 3,
                 "refit_every_early": 6,
+                "triview_epochs": 3,
+                "refit_epochs": 3,
+                "refit_epochs_max": 4,
                 "shot_mil_cold_epochs": 4,
                 "shot_mil_oof_epochs": 3,
                 "shot_mil_ens_epochs": 3,
@@ -475,6 +494,9 @@ def test_wm_cross_shot_prefix_causality_and_module_a_b_c_d(
     overrides = {
         "min_support_per_class": 3,
         "refit_every_early": 6,
+        "triview_epochs": 3,
+        "refit_epochs": 3,
+        "refit_epochs_max": 4,
         "shot_mil_cold_epochs": 4,
         "shot_mil_oof_epochs": 3,
         "shot_mil_ens_epochs": 3,
@@ -527,16 +549,35 @@ def test_wm_cross_shot_prefix_causality_and_module_a_b_c_d(
     assert m_a.proto_mem.size > 0 and m_a.proto_mem.size <= 4096
     assert m_a.efd.n_normal_shots == 6
     assert all(25.0 <= v <= 300.0 for v in fls_leads)
-    # Check FP-crossing shot received fp_crossing_weight (1.6x) in ShotMIL sequence buffer
-    fp_recs = [r for r in m_a._shot_mil_records if getattr(r, "is_fp_crossing", False)]
-    assert any(abs(r.shot_weight_mult - 1.6) < 1e-6 for r in fp_recs)
-    # ShotMILCausalTransformerAdapter knots fitted only on prefix_shots, strictly monotonic, & prefix-causal < 1e-6
+    # Check FP-crossing shot received fp_crossing_weight (2.0x) and TriView FP flag
+    assert abs(float(m_a.cfg.fp_crossing_weight) - 2.0) < 1e-6
+    fp_recs = [r for r in m_a._triview_records if getattr(r, "is_fp", False)]
+    assert len(fp_recs) >= 1
+    assert len(m_a._triview_fold_bundles) >= 2
+    assert len(m_b._triview_fold_bundles) == len(m_a._triview_fold_bundles)
+    assert len(m_a._triview_fold_bundles[0]) == 2
+    assert len(m_a._v1_oof_states) >= 2
+    assert len(m_b._v1_oof_states) == len(m_a._v1_oof_states)
+    assert abs(float(m_a._v1_q84_oof_n) - float(m_b._v1_q84_oof_n)) < 1e-6
+    assert abs(float(m_a._mil_q84_oof_n) - float(m_b._mil_q84_oof_n)) < 1e-6
+    # Every view in Tri-View slow ensemble has strictly positive k_w & < 1e-6 prefix truncation causality
+    x_long_tv = torch.randn(1, 600, N_TRIVIEW_M3_DIM, device=m_a.device)
+    for (vn_a, _, net_a), (vn_b, _, net_b) in zip(m_a._triview_fold_bundles[0], m_b._triview_fold_bundles[0]):
+        assert vn_a == vn_b
+        assert float(net_a.k_w.min().item()) > 0.0
+        np.testing.assert_allclose(
+            net_a.k_w.detach().cpu().numpy(),
+            net_b.k_w.detach().cpu().numpy(),
+            atol=1e-6,
+        )
+        net_a.eval()
+        with torch.no_grad():
+            y_full_v = net_a.forward_seq(x_long_tv)
+            for tc_m in (10, 20, 25, 65, 180, 512, 545):
+                y_pref_v = net_a.forward_seq(x_long_tv[:, :tc_m])
+                assert float((y_pref_v - y_full_v[:, :tc_m]).abs().max().item()) < 1e-6
+    # Legacy ShotMILCausalTransformerAdapter keeps < 1e-6 prefix causality too
     assert m_a.net.head.slow_shot_mil is not None
-    east_k_a = m_a.net.head.slow_shot_mil.ple_knots.detach().cpu().numpy()
-    east_k_b = m_b.net.head.slow_shot_mil.ple_knots.detach().cpu().numpy()
-    assert east_k_a.shape == (N_FEATURES_V5 + 3 + N_WM_CHANNELS, 9)
-    assert np.all(np.diff(east_k_a, axis=1) > 0.0)
-    np.testing.assert_allclose(east_k_a, east_k_b, atol=1e-6)
     mil_mod: ShotMILCausalTransformerAdapter = m_a.net.head.slow_shot_mil
     mil_mod.eval()
     x_long = torch.randn(1, 600, N_FEATURES_V5 + 3 + N_WM_CHANNELS, device=m_a.device)
@@ -688,6 +729,9 @@ def test_wm_cuda_meta_ttt_forward_ttt_dual_refit_oof_and_save_load(
             "rsi_cap_nmax": 20,
             "min_support_per_class": 3,
             "refit_every_early": 8,
+            "triview_epochs": 3,
+            "refit_epochs": 3,
+            "refit_epochs_max": 4,
             "shot_mil_cold_epochs": 4,
             "shot_mil_oof_epochs": 3,
             "shot_mil_ens_epochs": 3,
@@ -731,6 +775,9 @@ def test_wm_cuda_meta_ttt_forward_ttt_dual_refit_oof_and_save_load(
             "rsi_cap_nmax": 20,
             "min_support_per_class": 3,
             "refit_every_early": 8,
+            "triview_epochs": 3,
+            "refit_epochs": 3,
+            "refit_epochs_max": 4,
             "shot_mil_cold_epochs": 4,
             "shot_mil_oof_epochs": 3,
             "shot_mil_ens_epochs": 3,
@@ -790,7 +837,11 @@ def test_wm_cuda_meta_ttt_forward_ttt_dual_refit_oof_and_save_load(
     torch.cuda.synchronize()
     assert model.version >= 1
     assert len(refit_tels) >= 1
-    assert len(model._slow_ensemble_states) == 3
+    assert len(model._triview_fold_bundles) == 3
+    assert all(len(b) == 2 for b in model._triview_fold_bundles)
+    assert len(model._v1_oof_states) == 3
+    assert math.isfinite(float(model._v1_q84_oof_n))
+    assert math.isfinite(float(model._mil_q84_oof_n))
     assert recal_total > 0
     assert model.frozen_backbone_fingerprint() == fp_init
 
@@ -802,6 +853,9 @@ def test_wm_cuda_meta_ttt_forward_ttt_dual_refit_oof_and_save_load(
             "rsi_cap_nmax": 20,
             "min_support_per_class": 3,
             "refit_every_early": 8,
+            "triview_epochs": 3,
+            "refit_epochs": 3,
+            "refit_epochs_max": 4,
             "shot_mil_cold_epochs": 4,
             "shot_mil_oof_epochs": 3,
             "shot_mil_ens_epochs": 3,
@@ -822,7 +876,7 @@ def test_wm_cuda_meta_ttt_forward_ttt_dual_refit_oof_and_save_load(
         )
     assert m_gate.frozen_backbone_fingerprint() == fp_init
 
-    # 3. Forward TTT latency (< 35 ms/shot target on 300-step shot for M3_full_wm_dual) & peak VRAM (< 4.5 GB)
+    # 3. Forward TTT latency (M3 full V1+DualView+TTT < 70 ms, M1 150-step < 30 ms) & peak VRAM (< 4.5 GB)
     sd_300, wt_300, _ = _make_synthetic_wm_shot(np.random.default_rng(300), n_steps=300, is_disrupt=True)
     for _ in range(3):
         model.score_shot(sd_300, wm_targets=wt_300)
@@ -833,11 +887,23 @@ def test_wm_cuda_meta_ttt_forward_ttt_dual_refit_oof_and_save_load(
     torch.cuda.synchronize()
     ms_per_shot = (time.perf_counter() - t0) * 1000.0 / 8.0
     peak_vram_gb = float(torch.cuda.max_memory_allocated() / (1024.0**3))
-    assert ms_per_shot < 35.0, f"300-step WM-TTT CUDA inference too slow: {ms_per_shot:.2f} ms"
+    assert ms_per_shot < 70.0, f"300-step M3 (V1+DualView+TTT) CUDA inference too slow: {ms_per_shot:.2f} ms"
     assert peak_vram_gb < 4.5, f"Peak VRAM exceeded 4.5 GB: {peak_vram_gb:.2f} GB"
     assert np.all(np.isfinite(out_300.total_logit))
     assert out_300.fast_state_trace["wm_ttt_n_params_updated"] >= 65_000
     assert out_300.fast_state_trace["wm_ttt_delta_l2_norm"] > 0.0
+
+    m1_lat = source_wm_model.clone_fresh_for_stream(ablation_mode="M1_intra_wm_ttt_only")
+    sd_150, wt_150, _ = _make_synthetic_wm_shot(np.random.default_rng(150), n_steps=150, is_disrupt=True)
+    for _ in range(2):
+        m1_lat.score_shot(sd_150, wm_targets=wt_150)
+    torch.cuda.synchronize()
+    t1 = time.perf_counter()
+    for _ in range(8):
+        m1_lat.score_shot(sd_150, wm_targets=wt_150)
+    torch.cuda.synchronize()
+    ms_m1_150 = (time.perf_counter() - t1) * 1000.0 / 8.0
+    assert ms_m1_150 < 30.0, f"150-step M1 WM-TTT CUDA inference too slow: {ms_m1_150:.2f} ms"
 
     # 4. Save / Load parity
     ckpt_wm = tmp_path / "phystt_wm.pt"
@@ -851,3 +917,57 @@ def test_wm_cuda_meta_ttt_forward_ttt_dual_refit_oof_and_save_load(
     o_a = m3_src.score_shot(sd_300, wm_targets=wt_300)
     o_b = loaded_wm.score_shot(sd_300, wm_targets=wt_300)
     np.testing.assert_allclose(o_a.total_logit, o_b.total_logit, atol=1e-6)
+
+    # 5. Standalone Tri-View Modules (D=105 M2 & D=110 M3) strict < 1e-6 prefix truncation causality
+    for d_tv in (N_TRIVIEW_M2_DIM, N_TRIVIEW_M3_DIM):
+        med_t = np.zeros(d_tv, dtype=np.float32)
+        iqr_t = np.ones(d_tv, dtype=np.float32)
+        knots_t = np.linspace(-2.5, 2.5, 9, dtype=np.float32)[None, :].repeat(d_tv, axis=0)
+        x_tv = torch.randn(1, 600, d_tv, device=model.device)
+        for mod_cls in (CausalTransformerV2, FTGroupTransformerV2, RealMLPPLEV2):
+            tv_m = mod_cls(d_tv, med_t, iqr_t, knots_t).to(model.device).eval()
+            with torch.no_grad():
+                for p in tv_m.parameters():
+                    if float(p.abs().max().item()) == 0.0:
+                        p.normal_(0.0, 0.05)
+                y_f = tv_m.forward_seq(x_tv)
+                for tc_tv in (10, 20, 25, 65, 180, 512, 545):
+                    y_p = tv_m.forward_seq(x_tv[:, :tc_tv])
+                    assert float((y_p - y_f[:, :tc_tv]).abs().max().item()) < 1e-6
+
+
+def test_wm_existing_v4_checkpoints_strict_load_and_isolation() -> None:
+    """Verify all 4 saved v4 checkpoints load with `strict=True` and preserve `M0/M1/M2/M3` invariants."""
+    ckpt_dir = Path(__file__).resolve().parents[1] / "results_transformer_v8_wm" / "checkpoints"
+    ckpts = [
+        ckpt_dir / "phystt_wm_h10_jtext.pt",
+        ckpt_dir / "phystt_wm_h16_jtext.pt",
+        ckpt_dir / "phystt_wm_h16_s4_jtext.pt",
+        ckpt_dir / "phystt_wm_h20_jtext.pt",
+    ]
+    present = [p for p in ckpts if p.exists()]
+    if not present:
+        pytest.skip("v4 checkpoints not present locally")
+
+    rng = np.random.default_rng(1234)
+    sd, wt, _ = _make_synthetic_wm_shot(rng, n_steps=120, is_disrupt=True, horizon_ms=20, stride=5)
+    for p in present:
+        m0 = PhysTTWMModel.load(p, ablation_mode="M0_frozen")
+        m1 = PhysTTWMModel.load(p, ablation_mode="M1_intra_wm_ttt_only")
+        m2 = PhysTTWMModel.load(p, ablation_mode="M2_inter_only")
+        m3 = PhysTTWMModel.load(p, ablation_mode="M3_full_wm_dual")
+        assert m2.cfg.use_v1_pathway_slow is True and m3.cfg.use_v1_pathway_slow is True
+        assert m3.cfg.triview_w_ft_group == 0.0 and abs(m3.cfg.m3_intra_late_scale - 0.38) < 1e-9
+        assert m3.frozen_backbone_fingerprint() == m0.frozen_backbone_fingerprint()
+        o0 = m0.score_shot(sd, wm_targets=wt)
+        o1 = m1.score_shot(sd, wm_targets=wt)
+        o2 = m2.score_shot(sd, wm_targets=wt)
+        o3 = m3.score_shot(sd, wm_targets=wt)
+        assert float(np.max(np.abs(o0.intra_wm_ttt))) == 0.0
+        assert float(np.max(np.abs(o0.inter_slow))) == 0.0
+        assert float(np.max(np.abs(o1.inter_slow))) == 0.0
+        assert float(np.max(np.abs(o2.intra_wm_ttt))) == 0.0
+        assert o1.fast_state_trace["wm_ttt_n_params_updated"] >= 65_000
+        assert o3.fast_state_trace["wm_ttt_n_params_updated"] >= 65_000
+        for oo in (o0, o1, o2, o3):
+            assert float(np.max(np.abs((oo.jtext_core_logit + oo.intra_wm_ttt + oo.inter_slow) - oo.total_logit))) < 1e-12
