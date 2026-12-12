@@ -365,11 +365,6 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    if Path(sys.executable).resolve().parent.parent.name != "rl_env":
-        raise RuntimeError(
-            "this chain is locked to the rl_env CUDA runtime; invoke its python explicitly"
-        )
-
     # ``plan`` is a read-only command and may be rendered against a temporary
     # path by tests.  Every stage that can create a manifest, log, checkpoint,
     # or copied result must validate the final root before constructing any
@@ -378,6 +373,11 @@ def main() -> int:
     output_root = args.output_root.expanduser().resolve()
     if args.stage != "plan":
         output_root = assert_final_artifact_root(output_root)
+
+    if Path(sys.executable).resolve().parent.parent.name != "rl_env":
+        raise RuntimeError(
+            "this chain is locked to the rl_env CUDA runtime; invoke its python explicitly"
+        )
     run_root = output_root / f"seed{int(args.seed)}"
     plan = command_plan(
         seed=args.seed,
