@@ -1,0 +1,54 @@
+{
+  "tag": "phystt_ple_v4",
+  "cache_version": "phys51_sota",
+  "n_features": 51,
+  "scales_fingerprint": "5b00069b0b82",
+  "frozen_backbone_fingerprint": "d0f4fe37694bcf46d41c7a3d0208d02af86b2b93ca36b79fcc248c4491e919b3",
+  "param_count": 265523,
+  "param_audit": {
+    "disjoint": true,
+    "n_frozen_params": 199122,
+    "n_slow_lora_params": 28160,
+    "n_slow_head_params": 38241,
+    "n_total_params": 265523
+  },
+  "train_seconds": 55.69455532899883,
+  "cuda_vram_peak_mb": 799.6865234375,
+  "tau_val_q85": 1.9316881060600275,
+  "fit_info": {
+    "arch_name": "phystt_ple_v4",
+    "n_source_shots": 1353,
+    "n_source_disrupt": 188,
+    "n_source_normal": 1165,
+    "n_source_windows": 26000,
+    "final_train_loss": 0.6605115112136392,
+    "best_val_auc": 0.7059375000000001,
+    "param_count": 265523,
+    "param_audit": {
+      "disjoint": true,
+      "n_frozen_params": 199122,
+      "n_slow_lora_params": 28160,
+      "n_slow_head_params": 38241,
+      "n_total_params": 265523
+    },
+    "frozen_backbone_fingerprint": "d0f4fe37694bcf46d41c7a3d0208d02af86b2b93ca36b79fcc248c4491e919b3"
+  },
+  "jtext_val_gt30ms": {
+    "timely_auroc": 0.83859375,
+    "pauc10_shen": 0.23437500000000003,
+    "operational_tpr": 0.775,
+    "fpr": 0.225
+  },
+  "jtext_test_gt30ms": {
+    "timely_auroc": 0.8197520661157025,
+    "pauc10_shen": 0.33966942148760326,
+    "operational_tpr": 0.7181818181818181,
+    "fpr": 0.23636363636363636
+  },
+  "jtext_test_gt10ms": {
+    "timely_auroc": 0.8449586776859503,
+    "pauc10_shen": 0.4090909090909091,
+    "operational_tpr": 0.7909090909090909,
+    "fpr": 0.23636363636363636
+  }
+}

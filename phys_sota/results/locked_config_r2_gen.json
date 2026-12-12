@@ -1,0 +1,26 @@
+{
+  "name": "phys_sota_r2_gen_phys40_ebm_t5",
+  "arch_name": "phys_ebm",
+  "fusion_weight_tcn": 0.0,
+  "use_fast_intra": true,
+  "use_slow_inter": true,
+  "use_scoral": false,
+  "use_east_fls": true,
+  "use_global_interaction": true,
+  "policy_name": "T5_triple_oof_pid",
+  "fast_slow_overrides": {},
+  "threshold_overrides": {
+    "alpha_target": 0.175,
+    "alpha_ceiling": 0.195,
+    "use_regime_bands": false
+  },
+  "source_tag": "gen1",
+  "source_device": "J-TEXT",
+  "target_device": "EAST",
+  "deadline_ms": 30.0,
+  "near_upper_ms": 3000.0,
+  "trim_start_sec": null,
+  "mask_channels": [],
+  "stride": 5,
+  "seed": 137
+}

@@ -127,3 +127,17 @@ MANIFEST/SHA256SUMS
 # raw HDF5 and derived feature arrays remain excluded.
 !results/current_mainline_20260831/
 !results/current_mainline_20260831/**
+
+# Adaptive transfer v3: ignore regenerable caches; keep compact release plots.
+adaptive_transfer/.cache/
+!adaptive_transfer/results/plots/*.png
+
+# Physics SOTA (r2_gen): ignore regenerable caches, checkpoints, and superseded r1/v1-v4 runs; keep compact release plots.
+phys_sota/.cache/
+phys_sota/results/checkpoints/
+phys_sota/results/ledgers_r1/
+phys_sota/results/*_r1.json
+phys_sota/results/exp1_4_dev421_v3.json
+phys_sota/results/source_bundle_v*_report.json
+!phys_sota/results/plots/*.png
+
