@@ -124,7 +124,7 @@ def compute_pauc_shen(
             t_interp = float(ty[-1])
         fx = np.append(fx, mf)
         ty = np.append(ty, t_interp)
-    trap_fn = getattr(np, "trapezoid", np.trapz)
+    trap_fn = getattr(np, "trapezoid", None) or getattr(np, "trapz")
     area = float(trap_fn(ty, fx))
     return float(max(0.0, min(1.0, area / mf)))
 
@@ -173,6 +173,18 @@ def _attach_pauc_block(
     else:
         summary["composite_auroc"] = None
         summary["composite_pauc10_shen"] = None
+
+    if all("rank_timely_peak" in r and r["rank_timely_peak"] is not None for r in records):
+        s_rk = np.array([float(r["rank_timely_peak"]) for r in records], dtype=np.float64)
+        summary["rank_auroc"] = (
+            float(roc_auc_score(y, s_rk)) if (int(y.sum()) > 0 and int((~y).sum()) > 0) else None
+        )
+        summary["rank_pauc10_shen"] = compute_pauc_shen(y, s_rk, max_fpr=0.10)
+        summary["rank_pauc10_mcclish"] = compute_pauc_mcclish(y, s_rk, max_fpr=0.10)
+    else:
+        summary["rank_auroc"] = None
+        summary["rank_pauc10_shen"] = None
+        summary["rank_pauc10_mcclish"] = None
 
 
 def evaluate_stream_sota(

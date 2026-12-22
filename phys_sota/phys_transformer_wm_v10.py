@@ -754,8 +754,20 @@ class CausalTransformerV10(CausalTransformerV2):
         n_heads: int = 4,
         dropout: float = 0.25,
         horizon_weights: tuple[float, float, float] = (0.45, 0.35, 0.20),
+        window_len: int = 32,
+        conv_dilations: tuple[int, int, int] = (1, 3, 9),
     ) -> None:
-        super().__init__(d_in, med, iqr, knots, d_model=d_model, n_heads=n_heads, dropout=dropout)
+        super().__init__(
+            d_in,
+            med,
+            iqr,
+            knots,
+            d_model=d_model,
+            n_heads=n_heads,
+            dropout=dropout,
+            window_len=window_len,
+            conv_dilations=conv_dilations,
+        )
         self.head = nn.Linear(d_model, 3)
         nn.init.zeros_(self.head.weight)
         nn.init.zeros_(self.head.bias)
@@ -780,20 +792,22 @@ class CausalTransformerV10(CausalTransformerV2):
             torch.cat([self._cc(ht, self.c1), self._cc(ht, self.c2), self._cc(ht, self.c3)], dim=1).transpose(1, 2)
         )
         h_n = self.norm1(h)
-        if self.training and T <= 256:
+        w_len = int(getattr(self, "window_len", 32))
+        chunk_step = max(224, w_len * 2)
+        if self.training and T <= max(256, chunk_step):
             ii = torch.arange(T, device=h.device)
-            allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < 32)
+            allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < w_len)
             ao, _ = self.attn(h_n, h_n, h_n, attn_mask=torch.where(allow, 0.0, float("-inf")), need_weights=False)
             h = h + ao
         else:
             chunks = []
-            for s0 in range(0, T, 224):
-                s1 = min(T, s0 + 224)
-                c0 = max(0, s0 - 31)
+            for s0 in range(0, T, chunk_step):
+                s1 = min(T, s0 + chunk_step)
+                c0 = max(0, s0 - (w_len - 1))
                 sub = h_n[:, c0:s1, :]
                 L = sub.shape[1]
                 ii = torch.arange(L, device=h.device)
-                allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < 32)
+                allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < w_len)
                 ao, _ = self.attn(sub, sub, sub, attn_mask=torch.where(allow, 0.0, float("-inf")), need_weights=False)
                 chunks.append(ao[:, (s0 - c0) :, :])
             h = h + torch.cat(chunks, dim=1)
@@ -1091,7 +1105,7 @@ class PhysTTWMv10OOFScorer(PhysTTWMOOFScorer):
                             p_mod_c,
                             th,
                             zj,
-                            str(cached.get("ip_band", "unknown")),
+                            self.v10_model._encode_ip_band_for_triview(Xc, str(cached.get("ip_band", "unknown"))),
                             tc_precomp=tc_tv_c,
                             group_scores=(grp_c if cfg.use_fast_intra else None),
                             include_wm_groups=bool(cfg.use_fast_intra),
@@ -1165,7 +1179,7 @@ class PhysTTWMv10OOFScorer(PhysTTWMOOFScorer):
                                     pm_b[k],
                                     th_b[k],
                                     zj_b[k],
-                                    "unknown",
+                                    self.v10_model._encode_ip_band_for_triview(batch_np[b0 + k], "unknown"),
                                     tc_precomp=tc_u,
                                     group_scores=None,
                                     include_wm_groups=bool(cfg.use_fast_intra),
@@ -1360,6 +1374,10 @@ class PhysTTWMv10Model(PhysTTWMModel):
             dropout=0.28,
             horizon_weights=hw,
         ).to(self.device)
+
+    def _encode_ip_band_for_triview(self, X: np.ndarray, ip_band: str) -> str | np.ndarray:
+        """Resolve Ip-band input for `_build_triview_features` consistently across train, OOF, and live."""
+        return str(ip_band)
 
     def _build_triview_slow_record(
         self,
@@ -2022,7 +2040,9 @@ class PhysTTWMv10Model(PhysTTWMModel):
             else 1.0
         )
         v0_shift = float(self._v0_dc_shift) if apply_v0_dc else 0.0
-        band_eff = inferred_band if ip_band is None else str(ip_band)
+        band_eff: str | np.ndarray = (
+            inferred_band if ip_band is None else (ip_band if isinstance(ip_band, np.ndarray) else str(ip_band))
+        )
         n_tot_revealed = int(self.memory.n_target_total)
         w_p_tv = float(self._triview_w_prior) if (use_triview and self._version > 0) else float(cfg.triview_prior_w0)
         intra_scale = (
@@ -2914,8 +2934,10 @@ class PhysTTWMv10Model(PhysTTWMModel):
             ):
                 setattr(new_cfg, k, getattr(ab, k))
         if config_overrides:
-            for k, v in _filter_valid_v10_overrides(config_overrides).items():
-                setattr(new_cfg, k, v)
+            valid_fields = set(type(new_cfg).__dataclass_fields__.keys())
+            for k, v in config_overrides.items():
+                if k in valid_fields:
+                    setattr(new_cfg, k, v)
         if use_jtext_core is not None:
             new_cfg.use_jtext_core = bool(use_jtext_core)
         if use_fast_intra is not None:
@@ -2929,7 +2951,7 @@ class PhysTTWMv10Model(PhysTTWMModel):
         if use_rsi_warm_prior is not None:
             new_cfg.use_rsi_warm_prior = bool(use_rsi_warm_prior)
 
-        clone = PhysTTWMv10Model(
+        clone = type(self)(
             config=new_cfg,
             device_spec=(self.device_spec if device_spec is None else device_spec),
         )

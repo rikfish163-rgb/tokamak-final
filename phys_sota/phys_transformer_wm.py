@@ -1074,9 +1074,16 @@ N_TRIVIEW_M2_DIM: int = N_FEATURES_V5 + 3 + N_TEMP_CTX_DIM + N_PATHWAYS + N_THEO
 N_TRIVIEW_M3_DIM: int = N_TRIVIEW_M2_DIM + N_WM_GROUPS  # 110
 
 
-def _ip_band_to_onehot(ip_band: str, n_steps: int) -> np.ndarray:
+def _ip_band_to_onehot(ip_band: str | np.ndarray, n_steps: int) -> np.ndarray:
+    if isinstance(ip_band, np.ndarray):
+        arr = np.asarray(ip_band, dtype=np.float32)
+        if arr.shape == (n_steps, 3):
+            return arr
+        raise ValueError(f"Causal ip_band array must have shape ({n_steps}, 3), got {arr.shape}")
     oh = np.zeros((n_steps, 3), dtype=np.float32)
     b = str(ip_band).lower()
+    if b in ("neutral", "none", "unobserved"):
+        return oh
     idx = 0 if b == "low" else (1 if b == "mid" else 2)
     oh[:, idx] = 1.0
     return oh
@@ -1143,8 +1150,13 @@ class CausalTransformerV2(nn.Module):
         d_model: int = 96,
         n_heads: int = 4,
         dropout: float = 0.25,
+        window_len: int = 32,
+        conv_dilations: tuple[int, int, int] = (1, 3, 9),
     ) -> None:
         super().__init__()
+        self.window_len = max(2, int(window_len))
+        d1, d2, d3 = (max(1, int(conv_dilations[0])), max(1, int(conv_dilations[1])), max(1, int(conv_dilations[2])))
+        self.conv_dilations = (d1, d2, d3)
         self.register_buffer("med", torch.tensor(med, dtype=torch.float32))
         self.register_buffer("iqr", torch.tensor(iqr, dtype=torch.float32))
         self.register_buffer("k_lo", torch.tensor(knots[:, :-1], dtype=torch.float32))
@@ -1152,9 +1164,9 @@ class CausalTransformerV2(nn.Module):
         d_feat = d_in * knots.shape[1]
         self.feat_scale = nn.Parameter(torch.ones(d_feat))
         self.in_proj = nn.Sequential(nn.Linear(d_feat, d_model), nn.LayerNorm(d_model), nn.SiLU(), nn.Dropout(dropout))
-        self.c1 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=1, groups=d_model)
-        self.c2 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=3, groups=d_model)
-        self.c3 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=9, groups=d_model)
+        self.c1 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=d1, groups=d_model)
+        self.c2 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=d2, groups=d_model)
+        self.c3 = nn.Conv1d(d_model, d_model, kernel_size=5, dilation=d3, groups=d_model)
         self.mix = nn.Sequential(nn.Linear(d_model * 3, d_model), nn.LayerNorm(d_model), nn.SiLU(), nn.Dropout(dropout))
         self.norm1 = nn.LayerNorm(d_model)
         self.attn = nn.MultiheadAttention(d_model, n_heads, dropout=dropout, batch_first=True)
@@ -1193,20 +1205,22 @@ class CausalTransformerV2(nn.Module):
             torch.cat([self._cc(ht, self.c1), self._cc(ht, self.c2), self._cc(ht, self.c3)], dim=1).transpose(1, 2)
         )
         h_n = self.norm1(h)
-        if self.training and T <= 256:
+        w_len = int(getattr(self, "window_len", 32))
+        chunk_step = max(224, w_len * 2)
+        if self.training and T <= max(256, chunk_step):
             ii = torch.arange(T, device=h.device)
-            allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < 32)
+            allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < w_len)
             ao, _ = self.attn(h_n, h_n, h_n, attn_mask=torch.where(allow, 0.0, float("-inf")), need_weights=False)
             h = h + ao
         else:
             chunks = []
-            for s0 in range(0, T, 224):
-                s1 = min(T, s0 + 224)
-                c0 = max(0, s0 - 31)
+            for s0 in range(0, T, chunk_step):
+                s1 = min(T, s0 + chunk_step)
+                c0 = max(0, s0 - (w_len - 1))
                 sub = h_n[:, c0:s1, :]
                 L = sub.shape[1]
                 ii = torch.arange(L, device=h.device)
-                allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < 32)
+                allow = (ii[:, None] >= ii[None, :]) & ((ii[:, None] - ii[None, :]) < w_len)
                 ao, _ = self.attn(sub, sub, sub, attn_mask=torch.where(allow, 0.0, float("-inf")), need_weights=False)
                 chunks.append(ao[:, (s0 - c0) :, :])
             h = h + torch.cat(chunks, dim=1)
@@ -2418,8 +2432,10 @@ class PhysTTWMNet(nn.Module):
 
     def _get_alibi_bias(self, seq_len: int, valid_mask: torch.Tensor | None = None) -> torch.Tensor:
         slopes = self.stem.alibi_slopes
+        if getattr(self.cfg, "time_policy", "legacy") == "physical_v1":
+            slopes = slopes * (float(self.cfg.stride) / 5.0)
         if valid_mask is None or bool(valid_mask.all().item()):
-            key = (int(seq_len), str(slopes.device))
+            key = (int(seq_len), str(slopes.device), str(getattr(self.cfg, "time_policy", "legacy")), int(self.cfg.stride))
             cached = self._alibi_base_cache.get(key)
             if cached is None:
                 cached = build_causal_alibi_bias(seq_len, self.cfg.window_len, slopes, valid_mask=None)
@@ -4405,7 +4421,7 @@ class PhysTTWMOOFScorer:
                                 p_mod_c,
                                 th,
                                 zj,
-                                str(cached.get("ip_band", "unknown")),
+                                self.model._encode_ip_band_for_triview(Xc, str(cached.get("ip_band", "unknown"))),
                                 tc_precomp=tc_tv_c,
                                 group_scores=grp_c,
                                 include_wm_groups=bool(cfg.use_fast_intra),
@@ -4512,7 +4528,7 @@ class PhysTTWMOOFScorer:
                                         pm_b[k],
                                         th_b[k],
                                         zj_b[k],
-                                        "unknown",
+                                        self.model._encode_ip_band_for_triview(batch_np[b0 + k], "unknown"),
                                         group_scores=None,
                                         include_wm_groups=bool(cfg.use_fast_intra),
                                     )
@@ -6054,7 +6070,9 @@ class PhysTTWMModel:
             if ((not use_triview) and has_slow and len(self._slow_ensemble_states) > 1)
             else None
         )
-        band_eff = inferred_band if ip_band is None else str(ip_band)
+        band_eff: str | np.ndarray = (
+            inferred_band if ip_band is None else (ip_band if isinstance(ip_band, np.ndarray) else str(ip_band))
+        )
         n_tot_revealed = int(self.memory.n_target_total)
         w_p_tv = float(self._triview_w_prior) if (use_triview and self._version > 0) else float(cfg.triview_prior_w0)
         intra_scale = (
@@ -7032,6 +7050,10 @@ class PhysTTWMModel:
             self.net.load_slow_state_dict(best_state)
             return best_state, best_epoch, float(best_util)
         return self.net.extract_slow_state_dict(to_cpu=False), n_ep, float(best_util)
+
+    def _encode_ip_band_for_triview(self, X: np.ndarray, ip_band: str) -> str | np.ndarray:
+        """Resolve Ip-band input for `_build_triview_features` consistently across train, OOF, and live."""
+        return str(ip_band)
 
     def _build_triview_slow_record(
         self,

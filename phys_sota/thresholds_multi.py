@@ -1193,7 +1193,10 @@ class _OOFConformalPIDMixin(BaseThresholdPolicy):
 
     def _global_quantile(self, alpha_eff: float) -> Tuple[float, float]:
         n_east = len(self._normals)
+        has_src = (len(self.source_peaks) > 0) and (float(self.cfg.source_prior_weight) > 0.0)
         if n_east == 0:
+            if not has_src:
+                return float("inf"), 0.0
             w_src = np.ones(len(self.source_peaks), dtype=np.float64)
             q_src, n_eff = weighted_conformal_quantile(self.source_peaks, w_src, alpha_eff)
             return q_src, n_eff
@@ -1205,14 +1208,17 @@ class _OOFConformalPIDMixin(BaseThresholdPolicy):
         if n_east < cs_n and cs_cap > 0.0:
             # Cold-start outlier protection: prevent a single early outlier normal shot from
             # inflating the finite-sample conformal quantile to thr=5..60 on Shots 1..12!
-            ref_med = float(np.median(np.concatenate([self.source_peaks, east_peaks])))
-            ref_sig = max(self._sigma_src, _robust_spread(east_peaks, floor=self.cfg.sigma_floor))
+            ref_vals = np.concatenate([self.source_peaks, east_peaks]) if has_src else east_peaks
+            ref_med = float(np.median(ref_vals))
+            ref_sig = max(self._sigma_src if has_src else self.cfg.sigma_floor, _robust_spread(east_peaks, floor=self.cfg.sigma_floor))
             east_peaks = np.minimum(east_peaks, ref_med + cs_cap * ref_sig)
 
-        prior_mass = self.cfg.source_prior_weight * math.exp(
-            -n_east / max(4.0, float(self.cfg.source_prior_weight))
+        prior_mass = (
+            self.cfg.source_prior_weight * math.exp(-n_east / max(4.0, float(self.cfg.source_prior_weight)))
+            if has_src and self.cfg.source_prior_weight > 0.0
+            else 0.0
         )
-        if (prior_mass > 0.25 or n_east < cs_n) and self.current_version == 0:
+        if has_src and (prior_mass > 0.25 or n_east < cs_n) and self.current_version == 0 and self.cfg.source_prior_weight > 0.0:
             eff_prior_mass = max(prior_mass, 0.35 * max(0, cs_n - n_east) / max(cs_n, 1))
             w_src = np.full(len(self.source_peaks), eff_prior_mass / len(self.source_peaks), dtype=np.float64)
             vals = np.concatenate([self.source_peaks, east_peaks])
@@ -1891,6 +1897,8 @@ class T6SmoothOOFLogitPIDPolicy(_OOFConformalPIDMixin):
         if (
             (not self._allow_unrestricted_next_thr)
             and (self._committed_thr is not None)
+            and math.isfinite(self._committed_thr)
+            and math.isfinite(raw_thr)
             and max_step > 0.0
         ):
             tau_base = float(np.clip(raw_thr, self._committed_thr - max_step, self._committed_thr + max_step))

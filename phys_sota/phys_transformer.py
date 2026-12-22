@@ -128,7 +128,7 @@ def _compute_pauc_norm(y_true: np.ndarray, scores: np.ndarray, max_fpr: float = 
             t_interp = float(ty[-1])
         fx = np.append(fx, mf)
         ty = np.append(ty, t_interp)
-    trap_fn = getattr(np, "trapezoid", np.trapz)
+    trap_fn = getattr(np, "trapezoid", None) or getattr(np, "trapz")
     return float(max(0.0, min(1.0, float(trap_fn(ty, fx)) / mf)))
 
 

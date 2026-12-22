@@ -50,11 +50,13 @@ import inspect
 import json
 import math
 import resource
+import subprocess
 import sys
 import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +87,6 @@ from adaptive_transfer.protocol_eval import (
     classify_alarm,
     eligible_mask,
     verify_sealed_ledger,
-    write_sealed_ledger,
 )
 from phys_sota.engine import (
     ATTRIB_LABELS,
@@ -150,6 +151,7 @@ FORBIDDEN_ISSUED_KEYS: frozenset[str] = frozenset(
         "timely_peak",
         "margin_peak",
         "composite_timely_peak",
+        "rank_timely_peak",
         "adv_time_ms",
         "refit_happened",
         "recal_n",
@@ -370,6 +372,189 @@ def _assert_no_forbidden_issued_keys(rec: dict[str, Any], *, context: str = "") 
         )
 
 
+def compute_code_snapshot_sha256() -> str:
+    """Hash core 7 execution source files to uniquely pin untracked/uncommitted code snapshots."""
+    h = sha256()
+    rel_files = (
+        "adaptive_transfer/data_io.py",
+        "adaptive_transfer/protocol_eval.py",
+        "phys_sota/engine.py",
+        "phys_sota/run_wm_s2_study.py",
+        "phys_sota/phys_transformer_wm_v10.py",
+        "phys_sota/phys_transformer_wm_v11.py",
+        "phys_sota/eval_phase_a_gate.py",
+    )
+    for rel in rel_files:
+        p = _CODE_ROOT / rel
+        h.update(rel.encode("utf-8") + b"\x00")
+        if p.exists():
+            h.update(p.read_bytes())
+        h.update(b"\x00")
+    return h.hexdigest()
+
+
+def compute_full_runtime_snapshot_sha256() -> str:
+    """Hash all runtime execution dependencies (including base WM, thresholds, and physics features)."""
+    h = sha256()
+    rel_files = (
+        "adaptive_transfer/data_io.py",
+        "adaptive_transfer/protocol_eval.py",
+        "phys_sota/engine.py",
+        "phys_sota/physics_features.py",
+        "phys_sota/world_model_unified.py",
+        "phys_sota/thresholds_multi.py",
+        "phys_sota/phys_transformer_wm.py",
+        "phys_sota/phys_transformer_wm_v10.py",
+        "phys_sota/phys_transformer_wm_v11.py",
+        "phys_sota/run_wm_s2_study.py",
+        "phys_sota/eval_phase_a_gate.py",
+    )
+    for rel in rel_files:
+        p = _CODE_ROOT / rel
+        h.update(rel.encode("utf-8") + b"\x00")
+        if p.exists():
+            h.update(p.read_bytes())
+        h.update(b"\x00")
+    return h.hexdigest()
+
+
+def collect_env_manifest(*, deterministic_mode: bool = False) -> dict[str, Any]:
+    """Capture hardware, CUDA/PyTorch, Git, and exact source-snapshot provenance for run manifests."""
+    git_rev = "unknown"
+    try:
+        git_rev = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=str(_CODE_ROOT), text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        git_rev = "unknown"
+    cuda_avail = bool(torch.cuda.is_available())
+    gpu_name = torch.cuda.get_device_name(0) if cuda_avail else "cpu"
+    gpu_uuid = ""
+    driver_ver = ""
+    if cuda_avail:
+        props = torch.cuda.get_device_properties(0)
+        if getattr(props, "uuid", None) is not None:
+            gpu_uuid = str(props.uuid)
+        try:
+            cmd = ["nvidia-smi", "--query-gpu=uuid,driver_version", "--format=csv,noheader"]
+            if gpu_uuid:
+                cmd = ["nvidia-smi", "-i", f"GPU-{gpu_uuid}" if not gpu_uuid.startswith("GPU-") else gpu_uuid, "--query-gpu=uuid,driver_version", "--format=csv,noheader"]
+            out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()
+            lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+            if lines:
+                parts = [p.strip() for p in lines[0].split(",")]
+                if not gpu_uuid and len(parts) >= 1:
+                    gpu_uuid = parts[0]
+                if len(parts) >= 2:
+                    driver_ver = parts[1]
+        except (OSError, subprocess.SubprocessError):
+            driver_ver = driver_ver or ""
+    return {
+        "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES", ""),
+        "gpu_name": str(gpu_name),
+        "gpu_uuid": str(gpu_uuid),
+        "driver_version": str(driver_ver),
+        "torch_version": str(torch.__version__),
+        "cuda_version": str(torch.version.cuda or ""),
+        "git_rev": str(git_rev),
+        "code_snapshot_sha256": compute_code_snapshot_sha256(),
+        "full_runtime_snapshot_sha256": compute_full_runtime_snapshot_sha256(),
+        "deterministic_mode": bool(deterministic_mode),
+        "cublas_workspace_config": os.environ.get("CUBLAS_WORKSPACE_CONFIG", ""),
+    }
+
+
+def expected_verify_trace_ranks(total_shots: int) -> list[int]:
+    """Canonical sampled rank list recorded in `<stem>_verify_trace.npz`."""
+    n = int(total_shots)
+    if n <= 80:
+        return list(range(1, n + 1))
+    return [r for r in range(1, n + 1) if r <= 70 or (r % 40 == 0)]
+
+
+def verify_trace_full(
+    trace_path: Path,
+    issued_path: Path,
+    scored_path: Path,
+    *,
+    expected_sha256: str | None = None,
+    expected_total_shots: int | None = None,
+) -> dict[str, Any]:
+    """Independently validate `<stem>_verify_trace.npz` against issued & scored ledgers."""
+    tp = Path(trace_path)
+    if not tp.exists():
+        raise FileNotFoundError(f"Missing verification trace: {tp}")
+    actual_sha = file_sha256(tp)
+    if expected_sha256 is not None and actual_sha != expected_sha256:
+        raise ValueError(f"verify_trace sha256 mismatch: {actual_sha} != {expected_sha256}")
+
+    with gzip.open(issued_path, "rt", encoding="utf-8") as fi:
+        iss_rows = [json.loads(line) for line in fi if line.strip()]
+    with gzip.open(scored_path, "rt", encoding="utf-8") as fs:
+        sco_rows = [json.loads(line) for line in fs if line.strip()]
+    if len(iss_rows) != len(sco_rows):
+        raise ValueError(f"Ledger length mismatch: issued={len(iss_rows)} vs scored={len(sco_rows)}")
+    n_total = len(iss_rows)
+    if expected_total_shots is not None and n_total != int(expected_total_shots):
+        raise ValueError(f"Expected {expected_total_shots} total shots, got {n_total}")
+
+    iss_by_rank = {int(r["rank"]): r for r in iss_rows}
+    sco_by_rank = {int(r["rank"]): r for r in sco_rows}
+    exp_ranks = expected_verify_trace_ranks(n_total)
+
+    with np.load(tp, allow_pickle=False) as z:
+        ranks = z["ranks"].astype(np.int64)
+        shots = z["shot_ids"].astype(np.int64)
+        offs = z["offsets"].astype(np.int64)
+        t_grid = z["t_grid"].astype(np.float64)
+        tot = z["total_logit"].astype(np.float64)
+        rk = z["rank_logit"].astype(np.float64)
+
+    if ranks.tolist() != exp_ranks:
+        raise ValueError(f"verify_trace ranks mismatch: got {len(ranks)} ranks, expected {len(exp_ranks)}")
+    if len(set(ranks.tolist())) != len(ranks) or len(set(shots.tolist())) != len(shots):
+        raise ValueError("verify_trace contains duplicate ranks or shot IDs")
+    if len(offs) != len(ranks) + 1 or int(offs[0]) != 0 or bool(np.any(np.diff(offs) < 0)):
+        raise ValueError("verify_trace offsets are not monotonic starting at 0")
+    total_len = int(offs[-1])
+    if len(t_grid) != total_len or len(tot) != total_len or len(rk) != total_len:
+        raise ValueError(
+            f"verify_trace array length mismatch: offs[-1]={total_len}, "
+            f"t={len(t_grid)}, tot={len(tot)}, rk={len(rk)}"
+        )
+    if not (np.all(np.isfinite(t_grid)) and np.all(np.isfinite(tot)) and np.all(np.isfinite(rk))):
+        raise ValueError("verify_trace contains non-finite values in t_grid/total_logit/rank_logit")
+
+    for i, (r_val, s_val) in enumerate(zip(ranks.tolist(), shots.tolist(), strict=True)):
+        iss_r = iss_by_rank.get(r_val)
+        sco_r = sco_by_rank.get(r_val)
+        if iss_r is None or sco_r is None:
+            raise ValueError(f"verify_trace rank {r_val} missing from ledger")
+        if int(iss_r["shot"]) != s_val or int(sco_r["shot"]) != s_val:
+            raise ValueError(f"verify_trace shot mismatch at rank {r_val}: {s_val} vs {iss_r['shot']}")
+        lo, hi = int(offs[i]), int(offs[i + 1])
+        seg_len = hi - lo
+        if int(iss_r["n_grid_steps"]) != seg_len:
+            raise ValueError(f"verify_trace n_grid_steps mismatch at rank {r_val}: {seg_len} vs {iss_r['n_grid_steps']}")
+        if seg_len >= 2 and bool(np.any(np.diff(t_grid[lo:hi]) <= 0.0)):
+            raise ValueError(f"verify_trace non-increasing t_grid at rank {r_val}")
+        h_tot = sha256(tot[lo:hi].tobytes()).hexdigest()[:16]
+        h_rk = sha256(rk[lo:hi].tobytes()).hexdigest()[:16]
+        if h_tot != iss_r.get("scores_sha256"):
+            raise ValueError(f"scores_sha256 mismatch at rank {r_val}: {h_tot} != {iss_r.get('scores_sha256')}")
+        if h_rk != iss_r.get("rank_scores_sha256"):
+            raise ValueError(
+                f"rank_scores_sha256 mismatch at rank {r_val}: {h_rk} != {iss_r.get('rank_scores_sha256')}"
+            )
+
+    return {
+        "verified": True,
+        "n_traced_shots": len(ranks),
+        "total_steps": total_len,
+        "trace_sha256": actual_sha,
+    }
+
+
 def verify_sealed_ledger_full(
     issued_path: Path,
     scored_path: Path,
@@ -384,9 +569,17 @@ def verify_sealed_ledger_full(
     n_rows = 0
     raw_hdf5_mismatches = 0
     with gzip.open(issued_path, "rt", encoding="utf-8") as fi, gzip.open(scored_path, "rt", encoding="utf-8") as fs:
-        for idx, (li, ls) in enumerate(zip(fi, fs), 1):
-            if not li.strip():
+        for idx, (li, ls) in enumerate(zip_longest(fi, fs, fillvalue=None), 1):
+            if li is None or ls is None:
+                raise ValueError(
+                    f"Row count mismatch between {issued_path.name} and {scored_path.name} at line {idx}"
+                )
+            if not li.strip() and not ls.strip():
                 continue
+            if not li.strip() or not ls.strip():
+                raise ValueError(
+                    f"Blank line mismatch between {issued_path.name} and {scored_path.name} at line {idx}"
+                )
             ri = json.loads(li)
             rs = json.loads(ls)
             _assert_no_forbidden_issued_keys(ri, context=f"{issued_path.name}:L{idx}")
@@ -643,9 +836,16 @@ def _pack_wm_bundle(
 class WMDataProvider:
     """Unified zero-leakage data provider supporting both local HDF5+cache and Colab `--use-cache-only`."""
 
-    def __init__(self, *, use_cache_only: bool = False, data_root: Path | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        use_cache_only: bool = False,
+        data_root: Path | None = None,
+        adv_path: Path | None = None,
+    ) -> None:
         self.use_cache_only = bool(use_cache_only)
         self.data_root = data_root
+        self.adv_path = adv_path
         self._ro_v5 = PhysV5FeatureCache(data_root=data_root)
         self._rw_v8 = PhysV5FeatureCache(cache_dir=_phys65_write_cache_dir(), data_root=data_root)
         self._base_scales_cache = PhysicsFeatureCache(data_root=data_root, enabled=True)
@@ -654,6 +854,7 @@ class WMDataProvider:
         self._meta_loaded: dict[str, Any] | None = None
         self._packed_phys: dict[tuple[str, int], dict[int, PhysV5ShotData]] = {}
         self._packed_wm: dict[tuple[str, int, int], dict[int, WorldModelTargets]] = {}
+        self.last_source_scales_path: str = ""
 
     def _load_compact_meta(self) -> dict[str, Any] | None:
         if self._meta_loaded is not None:
@@ -739,22 +940,37 @@ class WMDataProvider:
         return table
 
     def get_source_scales(self, *, stride: int = 5, source_device: str = "J-TEXT") -> PhysicsSourceScales:
-        meta = self._load_compact_meta()
+        """Load or fit source scales strictly without parsing EAST outcome/annotation tables."""
         sc_key = f"source_scales_{source_device}_s{int(stride)}"
-        if meta is not None and sc_key in meta:
-            return PhysicsSourceScales(**meta[sc_key])
+        for standalone_path in (
+            _compact_cache_dir() / f"{sc_key}.json",
+            _phys65_write_cache_dir() / f"{sc_key}.json",
+        ):
+            if standalone_path.exists():
+                self.last_source_scales_path = str(standalone_path)
+                return PhysicsSourceScales(**json.loads(standalone_path.read_text(encoding="utf-8")))
         if self.use_cache_only:
+            meta = self._load_compact_meta()
+            if meta is not None and sc_key in meta:
+                self.last_source_scales_path = str(_compact_cache_dir() / "outcomes_and_audit.json")
+                return PhysicsSourceScales(**meta[sc_key])
             raise FileNotFoundError(
-                f"--use-cache-only active but missing {sc_key} in {_compact_cache_dir() / 'outcomes_and_audit.json'}"
+                f"--use-cache-only active but missing standalone {sc_key}.json "
+                f"(and fallback in {_compact_cache_dir() / 'outcomes_and_audit.json'})"
             )
         spec = get_tokamak_spec(source_device)
         if int(stride) == 5 and source_device == "J-TEXT":
-            return self._base_scales_cache.get_or_fit_source_scales(
+            scales = self._base_scales_cache.get_or_fit_source_scales(
                 source_device=source_device, stride=5, device_spec=spec
             )
+            sc_out = _phys65_write_cache_dir() / f"{sc_key}.json"
+            try:
+                save_json(sc_out, asdict(scales))
+                self.last_source_scales_path = str(sc_out)
+            except OSError:
+                self.last_source_scales_path = "base_scales_cache"
+            return scales
         sc_path = _phys65_write_cache_dir() / f"{sc_key}.json"
-        if sc_path.exists():
-            return PhysicsSourceScales(**json.loads(sc_path.read_text(encoding="utf-8")))
         jt_train = load_jtext_splits()["train"]
         iso_base = PhysicsFeatureCache(
             cache_dir=_phys65_write_cache_dir() / "scales_tmp",
@@ -765,6 +981,7 @@ class WMDataProvider:
             jt_train, stride=int(stride), source_device=source_device, device_spec=spec
         )
         save_json(sc_path, asdict(scales))
+        self.last_source_scales_path = str(sc_path)
         return scales
 
     def get_phys65(
@@ -832,7 +1049,7 @@ class WMDataProvider:
                 down_time=None if rec.get("down_time") is None else float(rec["down_time"]),
                 adv_time_ms=None if rec.get("adv_time_ms") is None else float(rec["adv_time_ms"]),
             )
-        return read_outcome(device, int(shot), data_root=self.data_root)
+        return read_outcome(device, int(shot), data_root=self.data_root, adv_path=self.adv_path)
 
     def get_east_audit_table(self) -> dict[int, dict[str, Any]]:
         if self.use_cache_only:
@@ -840,7 +1057,7 @@ class WMDataProvider:
             if meta is None or "east_audit_table" not in meta:
                 raise FileNotFoundError("Missing east_audit_table in compact cache outcomes_and_audit.json")
             return {int(k): v for k, v in meta["east_audit_table"].items()}
-        return build_east_audit_table(data_root=self.data_root)
+        return build_east_audit_table(data_root=self.data_root, adv_path=self.adv_path)
 
 
 def stage_build_cache(
@@ -899,6 +1116,10 @@ def stage_build_cache(
         }
         if sid in audit_tbl:
             ea_audit_s2[str(sid)] = audit_tbl[sid]
+
+    # Save annotation-free standalone source scales so initialization never touches outcomes_and_audit.json
+    save_json(cdir / "source_scales_J-TEXT_s5.json", asdict(sc_s5))
+    save_json(cdir / "source_scales_J-TEXT_s4.json", asdict(sc_s4))
 
     meta_path = cdir / "outcomes_and_audit.json"
     meta_sha = save_json(
@@ -1744,6 +1965,13 @@ class PhysTTWMEngine:
             return_attn=False,
         )
 
+        # Strictly causal pre-reveal scale-corrected ranking score (does not alter T6, OOF, or M3)
+        mil_scale_causal = float(getattr(self.model, "_mil_scale_oof_n", 1.0) or 1.0)
+        if not math.isfinite(mil_scale_causal) or mil_scale_causal <= 0.0:
+            mil_scale_causal = 1.0
+        tau_for_rank = float(tau_warn) if math.isfinite(tau_warn) else 0.0
+        rank_logit = mil_scale_causal * (np.asarray(risk_out.total_logit, dtype=np.float64) - tau_for_rank)
+
         # Audit invariants: hygiene, exact 3-term additivity, and strict ablation isolation
         ft = risk_out.fast_state_trace or {}
         if not (bool(ft.get("started_neutral", True)) and bool(ft.get("reset_at_end", True))):
@@ -1754,7 +1982,22 @@ class PhysTTWMEngine:
             intra_arr = np.asarray(risk_out.intra_wm_ttt, dtype=np.float64)
             inter_arr = np.asarray(risk_out.inter_slow, dtype=np.float64)
             tot_arr = np.asarray(risk_out.total_logit, dtype=np.float64)
+            if not (jt_arr.shape == intra_arr.shape == inter_arr.shape == tot_arr.shape):
+                raise RuntimeError(
+                    f"Component shape mismatch at shot={sid}: "
+                    f"{jt_arr.shape}, {intra_arr.shape}, {inter_arr.shape}, {tot_arr.shape}"
+                )
+            if not (
+                np.all(np.isfinite(jt_arr))
+                and np.all(np.isfinite(intra_arr))
+                and np.all(np.isfinite(inter_arr))
+                and np.all(np.isfinite(tot_arr))
+                and np.all(np.isfinite(rank_logit))
+            ):
+                raise RuntimeError(f"Non-finite component or rank_logit array at shot={sid}")
             add_err = float(np.max(np.abs((jt_arr + intra_arr + inter_arr) - tot_arr)))
+            if not math.isfinite(add_err):
+                raise RuntimeError(f"Non-finite component additivity error at shot={sid}")
             self._additivity_max_err = max(self._additivity_max_err, add_err)
 
             if (not cfg.use_fast_intra) and (float(np.max(np.abs(intra_arr))) > 1e-12):
@@ -1829,6 +2072,7 @@ class PhysTTWMEngine:
 
         # --- STAGE 3: SEAL PRE-REVEAL RECEIPT (BEFORE get_outcome!) ---
         scores_hash = sha256(np.asarray(risk_out.total_logit, dtype=np.float64).tobytes()).hexdigest()[:16]
+        rank_scores_hash = sha256(np.asarray(rank_logit, dtype=np.float64).tobytes()).hexdigest()[:16]
         issued_record: dict[str, Any] = {
             "rank": int(rank),
             "shot": int(sid),
@@ -1838,6 +2082,7 @@ class PhysTTWMEngine:
             "threshold": float(tau_warn) if math.isfinite(tau_warn) else None,
             "tau_watch": float(tau_watch) if math.isfinite(tau_watch) else None,
             "tau_crit": float(tau_crit) if math.isfinite(tau_crit) else None,
+            "mil_scale_oof_n": round(mil_scale_causal, 6),
             "ip_band_causal": str(sd.ip_band),
             "ip_init_A": None if not math.isfinite(sd.ip_init_A) else float(sd.ip_init_A),
             "shot_peak": float(peak_margin) if math.isfinite(peak_margin) else SENTINEL_SCORE,
@@ -1859,11 +2104,40 @@ class PhysTTWMEngine:
             "model_version": int(self.model.version),
             "n_grid_steps": len(t_grid),
             "scores_sha256": scores_hash,
+            "rank_scores_sha256": rank_scores_hash,
             "predict_ms": float(pred_ms),
         }
         _assert_no_forbidden_issued_keys(issued_record, context=f"shot={sid}")
 
+        # Commit sealed pre-reveal issued receipt to disk BEFORE Stage 4 calls get_outcome()!
+        line_i = json.dumps(issued_record, allow_nan=False, separators=(",", ":"))
+        pre_reveal_digest = sha256(line_i.encode("utf-8")).hexdigest()
+        iss_fp = getattr(self, "_active_issued_fp", None)
+        if iss_fp is not None:
+            iss_fp.write(gzip.compress((line_i + "\n").encode("utf-8"), compresslevel=1, mtime=0))
+            iss_fp.flush()
+            os.fsync(iss_fp.fileno())
+            self._committed_issued_rank = int(rank)
+            self._committed_issued_count = int(getattr(self, "_committed_issued_count", 0)) + 1
+
+        trace_recs = getattr(self, "_verify_trace_records", None)
+        trace_all = bool(getattr(self, "_verify_trace_all", False))
+        if trace_recs is not None and (trace_all or rank <= 70 or (rank % 40 == 0)):
+            trace_recs.append(
+                {
+                    "rank": int(rank),
+                    "shot": int(sid),
+                    "t_grid": np.asarray(t_grid, dtype=np.float64).copy(),
+                    "total_logit": np.asarray(risk_out.total_logit, dtype=np.float64).copy(),
+                    "rank_logit": np.asarray(rank_logit, dtype=np.float64).copy(),
+                }
+            )
+
         # --- STAGE 4: REVEAL AUTHORITATIVE GROUND TRUTH ---
+        if iss_fp is not None and int(getattr(self, "_committed_issued_rank", 0)) != int(rank):
+            raise RuntimeError(
+                f"Pre-reveal receipt commit guard failed before reveal of shot={sid} rank={rank}"
+            )
         out: ShotOutcome = self.provider.get_outcome(cfg.target_device, int(sid))
         down_time = out.down_time if out.is_disrupt else None
         kind, lead_ms = classify_alarm(
@@ -1888,6 +2162,9 @@ class PhysTTWMEngine:
                 q_s = causal_ewma_1d(t_grid, risk_out.total_logit, self.tcfg.ewma_tau_ms)
                 env2 = _two_step_envelope(q_s)
                 timely_peak = float(np.max(env2[elig]))
+                rank_q_s = causal_ewma_1d(t_grid, rank_logit, self.tcfg.ewma_tau_ms)
+                rank_env2 = _two_step_envelope(rank_q_s)
+                rank_timely_peak = float(np.max(rank_env2[elig]))
                 if len(margin_series) == len(t_grid):
                     margin_peak = float(np.max(margin_series[elig]))
                 else:
@@ -1897,9 +2174,9 @@ class PhysTTWMEngine:
                 else:
                     comp_peak = timely_peak
             else:
-                timely_peak = margin_peak = comp_peak = SENTINEL_SCORE
+                timely_peak = margin_peak = comp_peak = rank_timely_peak = SENTINEL_SCORE
         else:
-            timely_peak = margin_peak = comp_peak = SENTINEL_SCORE
+            timely_peak = margin_peak = comp_peak = rank_timely_peak = SENTINEL_SCORE
 
         # --- STAGE 5: STRICTLY POST-REVEAL UPDATES ---
         if len(t_grid) > 0 and math.isfinite(peak_margin) and peak_margin > SENTINEL_SCORE + 1.0:
@@ -1936,19 +2213,21 @@ class PhysTTWMEngine:
         era_str = get_east_era(int(sid)) if cfg.target_device == "EAST" else str(cfg.target_device)
         qtr_str = get_east_quarter(int(sid)) if cfg.target_device == "EAST" else str(cfg.target_device)
         if len(t_grid) > 0:
-            upd = self.model.reveal_and_update(
-                sd,
-                is_disrupt=out.is_disrupt,
-                down_time=down_time,
-                wm_targets=wt,
-                risk_out=risk_out,
-                outcome_kind=kind,
-                alarm_idx=alarm_idx,
-                shot_id=int(sid),
-                rank=rank,
-                ip_band=sd.ip_band,
-                era=era_str,
-            )
+            model_rev_kwargs: dict[str, Any] = {
+                "is_disrupt": out.is_disrupt,
+                "down_time": down_time,
+                "wm_targets": wt,
+                "risk_out": risk_out,
+                "outcome_kind": kind,
+                "alarm_idx": alarm_idx,
+                "shot_id": int(sid),
+                "rank": rank,
+                "ip_band": sd.ip_band,
+                "era": era_str,
+            }
+            if bool(getattr(self.model, "_accepts_reveal_adv_time", False)):
+                model_rev_kwargs["adv_time_ms"] = out.adv_time_ms
+            upd = self.model.reveal_and_update(sd, **model_rev_kwargs)
             fls_onset_ms = upd.get("fls_onset_ms")
             if upd.get("rsi_accepted_count") is not None:
                 self._rsi_accepted = int(upd["rsi_accepted_count"])
@@ -1981,6 +2260,8 @@ class PhysTTWMEngine:
             "lead_ms": None if lead_ms is None else float(lead_ms),
             "timely_peak": float(timely_peak) if math.isfinite(timely_peak) else SENTINEL_SCORE,
             "margin_peak": float(margin_peak) if math.isfinite(margin_peak) else SENTINEL_SCORE,
+            "rank_timely_peak": float(rank_timely_peak) if math.isfinite(rank_timely_peak) else SENTINEL_SCORE,
+            "mil_scale_oof_n": round(mil_scale_causal, 6),
             "composite_timely_peak": float(comp_peak) if math.isfinite(comp_peak) else SENTINEL_SCORE,
             "trigger_branch": str(diag.get("trigger_branch", "none")),
             "dominant_pathway": str(dom_pathway),
@@ -1997,7 +2278,14 @@ class PhysTTWMEngine:
             "refit_happened": bool(refit_happened),
             "recal_n": int(recal_n),
             "predict_ms": float(pred_ms),
+            "pre_reveal_sha256": pre_reveal_digest,
         }
+        sco_fp = getattr(self, "_active_scored_fp", None)
+        if sco_fp is not None:
+            line_s = json.dumps(scored_record, allow_nan=False, separators=(",", ":"))
+            sco_fp.write(gzip.compress((line_s + "\n").encode("utf-8"), compresslevel=1, mtime=0))
+            sco_fp.flush()
+            os.fsync(sco_fp.fileno())
         return issued_record, scored_record
 
     def run_stream(
@@ -2018,28 +2306,83 @@ class PhysTTWMEngine:
         scored_records: list[dict[str, Any]] = []
         pred_latencies: list[float] = []
 
-        for idx, sid in enumerate(eval_ids, 1):
-            iss, sco = self._step_shot(sid)
-            issued_records.append(iss)
-            scored_records.append(sco)
-            pred_latencies.append(float(iss["predict_ms"]))
-            if progress_every > 0 and (idx % progress_every == 0 or idx == len(eval_ids)):
-                elapsed = time.perf_counter() - t0
-                jt_m = float(np.mean(self._jt_shares)) if self._jt_shares else 0.0
-                d_l2 = float(np.mean(self._ttt_l2_list)) if self._ttt_l2_list else 0.0
-                print(
-                    f"  [{self.cfg.name}] {idx}/{len(eval_ids)} shots ({elapsed:.1f}s, "
-                    f"{1000.0 * elapsed / idx:.1f}ms/sh) ver={self.model.version} "
-                    f"refits={self._refit_count} recal={self._recal_total} "
-                    f"dW={d_l2:.4f} JT={100.0 * jt_m:.1f}% VRAM={_vram_peak_mb():.0f}MB",
-                    flush=True,
-                )
+        ledger_stem = Path(ledger_stem)
+        ledger_stem.parent.mkdir(parents=True, exist_ok=True)
+        iss_path = ledger_stem.parent / f"{ledger_stem.name}_issued.jsonl.gz"
+        sco_path = ledger_stem.parent / f"{ledger_stem.name}_scored.jsonl.gz"
+        trace_path = ledger_stem.parent / f"{ledger_stem.name}_verify_trace.npz"
+
+        self._verify_trace_records = []
+        self._verify_trace_all = len(eval_ids) <= 80
+        self._active_issued_fp = None
+        self._active_scored_fp = None
+        self._committed_issued_rank = 0
+        self._committed_issued_count = 0
+
+        with open(iss_path, "wb") as f_iss, open(sco_path, "wb") as f_sco:
+            self._active_issued_fp = f_iss
+            self._active_scored_fp = f_sco
+            try:
+                for idx, sid in enumerate(eval_ids, 1):
+                    iss, sco = self._step_shot(sid)
+                    issued_records.append(iss)
+                    scored_records.append(sco)
+                    pred_latencies.append(float(iss["predict_ms"]))
+                    if progress_every > 0 and (idx % progress_every == 0 or idx == len(eval_ids)):
+                        elapsed = time.perf_counter() - t0
+                        jt_m = float(np.mean(self._jt_shares)) if self._jt_shares else 0.0
+                        d_l2 = float(np.mean(self._ttt_l2_list)) if self._ttt_l2_list else 0.0
+                        print(
+                            f"  [{self.cfg.name}] {idx}/{len(eval_ids)} shots ({elapsed:.1f}s, "
+                            f"{1000.0 * elapsed / idx:.1f}ms/sh) ver={self.model.version} "
+                            f"refits={self._refit_count} recal={self._recal_total} "
+                            f"dW={d_l2:.4f} JT={100.0 * jt_m:.1f}% VRAM={_vram_peak_mb():.0f}MB",
+                            flush=True,
+                        )
+            finally:
+                self._active_issued_fp = None
+                self._active_scored_fp = None
 
         elapsed_total = time.perf_counter() - t0
         final_fp = self.model.frozen_backbone_fingerprint()
         fp_immutable = (self._initial_frozen_fp == final_fp)
         if not fp_immutable:
             raise RuntimeError("Frozen J-TEXT backbone fingerprint mutated during stream!")
+
+        # Persist pre-reveal per-step verification trace for independent score-digest validation
+        vt_n_shots = len(self._verify_trace_records)
+        vt_sha256: str | None = None
+        if vt_n_shots > 0:
+            vt_ranks = np.array([r["rank"] for r in self._verify_trace_records], dtype=np.int64)
+            vt_shots = np.array([r["shot"] for r in self._verify_trace_records], dtype=np.int64)
+            vt_offs = np.zeros(vt_n_shots + 1, dtype=np.int64)
+            for i_vt, rec_vt in enumerate(self._verify_trace_records):
+                vt_offs[i_vt + 1] = vt_offs[i_vt] + len(rec_vt["t_grid"])
+            vt_t = (
+                np.concatenate([r["t_grid"] for r in self._verify_trace_records])
+                if vt_offs[-1] > 0
+                else np.empty(0, dtype=np.float64)
+            )
+            vt_tot = (
+                np.concatenate([r["total_logit"] for r in self._verify_trace_records])
+                if vt_offs[-1] > 0
+                else np.empty(0, dtype=np.float64)
+            )
+            vt_rk = (
+                np.concatenate([r["rank_logit"] for r in self._verify_trace_records])
+                if vt_offs[-1] > 0
+                else np.empty(0, dtype=np.float64)
+            )
+            np.savez_compressed(
+                trace_path,
+                ranks=vt_ranks,
+                shot_ids=vt_shots,
+                offsets=vt_offs,
+                t_grid=vt_t,
+                total_logit=vt_tot,
+                rank_logit=vt_rk,
+            )
+            vt_sha256 = file_sha256(trace_path)
 
         if audit_meta is None and self.cfg.target_device == "EAST":
             audit_meta = self.provider.get_east_audit_table()
@@ -2059,11 +2402,27 @@ class PhysTTWMEngine:
             scored_records, deadline_ms=self.cfg.deadline_ms, near_upper_ms=self.cfg.near_upper_ms
         )
 
-        # Write & immediately cryptographically verify sealed ledger
-        write_sealed_ledger(ledger_stem, issued_records, scored_records)
-        iss_path = ledger_stem.parent / f"{ledger_stem.name}_issued.jsonl.gz"
-        sco_path = ledger_stem.parent / f"{ledger_stem.name}_scored.jsonl.gz"
+        # Cryptographically verify the per-shot pre-reveal sealed ledger & verify_trace committed to disk
         ledger_audit = verify_sealed_ledger_full(iss_path, sco_path)
+        trace_audit = (
+            verify_trace_full(
+                trace_path,
+                iss_path,
+                sco_path,
+                expected_sha256=vt_sha256,
+                expected_total_shots=len(eval_ids),
+            )
+            if vt_n_shots > 0
+            else {"verified": False, "n_traced_shots": 0, "total_steps": 0, "trace_sha256": None}
+        )
+        receipts_committed_ok = bool(
+            self._committed_issued_count == len(eval_ids) and self._committed_issued_rank == len(eval_ids)
+        )
+        sc_canon = json.dumps(asdict(self.source_scales), sort_keys=True, separators=(",", ":"))
+        sc_sha256 = sha256(sc_canon.encode("utf-8")).hexdigest()
+        env_manifest = collect_env_manifest(
+            deterministic_mode=bool(torch.are_deterministic_algorithms_enabled())
+        )
 
         wm_diag = self._wm_tracker.summarize()
         mean_comp_shares = {
@@ -2096,6 +2455,15 @@ class PhysTTWMEngine:
             "fast_hygiene_violations": int(self._fast_hygiene_violations),
             "isolation_violations": int(self._isolation_violations),
             "component_additivity_max_err": float(self._additivity_max_err),
+            "receipts_committed_pre_reveal": receipts_committed_ok,
+            "receipts_committed_count": int(self._committed_issued_count),
+            "verify_trace_n_shots": int(vt_n_shots),
+            "verify_trace_sha256": vt_sha256,
+            "verify_trace_verified": bool(trace_audit.get("verified", False)),
+            "source_scales_fingerprint": str(self.source_scales.fingerprint()),
+            "source_scales_sha256": sc_sha256,
+            "source_scales_path": str(getattr(self.provider, "last_source_scales_path", "")),
+            "env_manifest": env_manifest,
             "frozen_backbone_immutable": bool(fp_immutable),
             "frozen_backbone_fingerprint": final_fp,
             "wm_ttt_n_params_updated_max": int(max(self._ttt_params_list)) if self._ttt_params_list else 0,
