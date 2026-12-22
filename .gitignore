@@ -132,12 +132,17 @@ MANIFEST/SHA256SUMS
 adaptive_transfer/.cache/
 !adaptive_transfer/results/plots/*.png
 
-# Physics SOTA (r2_gen): ignore regenerable caches, checkpoints, and superseded r1/v1-v4 runs; keep compact release plots.
+# Physics SOTA (r2_gen & v11): ignore regenerable caches, checkpoints, duplicate archives, and raw logs; keep compact release plots and audited summaries/ledgers.
 phys_sota/.cache/
+phys_sota/.cache_v5/
 phys_sota/results/checkpoints/
 phys_sota/results/ledgers_r1/
 phys_sota/results/*_r1.json
 phys_sota/results/exp1_4_dev421_v3.json
 phys_sota/results/source_bundle_v*_report.json
+phys_sota/results_transformer_v8_wm/compact_cache/
+phys_sota/results_transformer_v8_wm/checkpoints/
+phys_sota/results_transformer_v11_sota/*_4090_archive/
+phys_sota/results_transformer_v11_sota/phase_b_complete_logs/
 !phys_sota/results/plots/*.png
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
@@ -435,6 +436,40 @@ def read_advanced_time(device: str) -> dict[int, float]:
     return dict(_read_advanced_time_cached(device))
 
 
+def read_shot_advanced_time(
+    device: str,
+    shot: int,
+    *,
+    adv_path: Path | None = None,
+) -> float | None:
+    """Stateless single-shot lookup of `adv_time_ms` with zero cross-shot caching.
+
+    Reads only the requested shot's entry from `AdvancedTime_{device}.json` (or `adv_path`)
+    so unrevealed future shots are never parsed into a cached whole-cohort dictionary.
+    """
+    _check_device(device)
+    s_id = int(shot)
+    p = Path(adv_path) if adv_path is not None else (WORKSPACE_ROOT / "shot_list" / device / f"AdvancedTime_{device}.json")
+    if not p.exists():
+        return None
+    pat = re.compile(rf'"{s_id}"\s*:\s*([^,\}}\r\n]+)')
+    with open(p, encoding="utf-8") as f:
+        for line in f:
+            if f'"{s_id}"' not in line:
+                continue
+            m = pat.search(line)
+            if m is None:
+                continue
+            tok = m.group(1).strip()
+            if tok.lower() == "null":
+                return None
+            val = float(tok)
+            if (not np.isfinite(val)) or val < 0.0:
+                raise ValueError(f"invalid AdvancedTime entry for {device} shot {s_id}: {tok!r}")
+            return val
+    return None
+
+
 def read_signals(
     device: str,
     shot: int,
@@ -541,8 +576,18 @@ def read_signals(
     )
 
 
-def read_outcome(device: str, shot: int, *, data_root: Path | None = None) -> ShotOutcome:
-    """Read authoritative /meta/IsDisrupt and /meta/DownTime directly from HDF5."""
+def read_outcome(
+    device: str,
+    shot: int,
+    *,
+    data_root: Path | None = None,
+    adv_path: Path | None = None,
+) -> ShotOutcome:
+    """Read authoritative /meta/IsDisrupt and /meta/DownTime directly from HDF5.
+
+    Uses stateless single-shot `read_shot_advanced_time` so unrevealed shots' annotations
+    are never preloaded into an in-memory side-table cache.
+    """
     _check_device(device)
     s_id = int(shot)
     path = shot_hdf5_path(device, s_id, data_root=data_root)
@@ -557,13 +602,13 @@ def read_outcome(device: str, shot: int, *, data_root: Path | None = None) -> Sh
                 raise ValueError(f"non-finite DownTime on {device} shot {s_id}")
         else:
             down = None
-    adv_map = _read_advanced_time_cached(device)
+    adv_ms = read_shot_advanced_time(device, s_id, adv_path=adv_path)
     return ShotOutcome(
         device=device,
         shot=s_id,
         is_disrupt=is_dis,
         down_time=down,
-        adv_time_ms=adv_map.get(s_id),
+        adv_time_ms=adv_ms,
     )
 
 
@@ -572,20 +617,25 @@ def build_east_audit_table(
     cache_path: Path | None = None,
     force: bool = False,
     data_root: Path | None = None,
+    adv_path: Path | None = None,
 ) -> dict[int, dict[str, Any]]:
     """Build or load audit-only metadata for all 2,953 EAST shots.
 
     NEVER pass this outcome-containing dictionary into a predictor or feature extractor!
     """
     cpath = Path(cache_path) if cache_path is not None else (DEFAULT_CACHE_DIR / "east_audit_meta.json")
-    if cpath.exists() and not force:
+    if adv_path is None and cpath.exists() and not force:
         raw = json.loads(cpath.read_text(encoding="utf-8"))
         return {int(k): v for k, v in raw.items()}
 
     root = resolve_data_root(data_root)
     sets = _east_membership_sets(str(root))
     all_ids = sorted(sets["all"])
-    adv = _read_advanced_time_cached("EAST")
+    if adv_path is not None:
+        raw_adv = json.loads(Path(adv_path).read_text(encoding="utf-8"))
+        adv = {int(k): float(v) for k, v in raw_adv.items() if v is not None}
+    else:
+        adv = _read_advanced_time_cached("EAST")
 
     def _inspect_one(sid: int) -> tuple[int, dict[str, Any]]:
         path = shot_hdf5_path("EAST", sid, data_root=root)
@@ -631,6 +681,7 @@ def build_east_audit_table(
         rows = list(ex.map(_inspect_one, all_ids))
 
     table = {sid: info for sid, info in rows}
-    cpath.parent.mkdir(parents=True, exist_ok=True)
-    cpath.write_text(json.dumps(table, allow_nan=False, separators=(",", ":")), encoding="utf-8")
+    if adv_path is None:
+        cpath.parent.mkdir(parents=True, exist_ok=True)
+        cpath.write_text(json.dumps(table, allow_nan=False, separators=(",", ":")), encoding="utf-8")
     return table

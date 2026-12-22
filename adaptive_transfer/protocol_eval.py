@@ -7,6 +7,7 @@ import math
 from collections import Counter
 from decimal import Decimal
 from hashlib import sha256
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -398,13 +399,19 @@ def write_sealed_ledger(
 
 
 def verify_sealed_ledger(issued_path: Path, scored_path: Path) -> bool:
-    """Verify 1:1 shot alignment and SHA-256 pre-reveal receipt integrity."""
+    """Verify strict 1:1 shot/rank alignment, equal row count, and SHA-256 pre-reveal receipt integrity."""
     with gzip.open(issued_path, "rt", encoding="utf-8") as fi, gzip.open(scored_path, "rt", encoding="utf-8") as fs:
-        for raw_i, raw_s in zip(fi, fs):
+        for row_idx, (raw_i, raw_s) in enumerate(zip_longest(fi, fs, fillvalue=None), 1):
+            if raw_i is None or raw_s is None:
+                raise ValueError(
+                    f"row count mismatch between {issued_path.name} and {scored_path.name} at line {row_idx}"
+                )
             rec_i = json.loads(raw_i)
             rec_s = json.loads(raw_s)
             if rec_i.get("shot") != rec_s.get("shot"):
                 raise ValueError(f"shot mismatch: {rec_i.get('shot')} vs {rec_s.get('shot')}")
+            if ("rank" in rec_i or "rank" in rec_s) and rec_i.get("rank") != rec_s.get("rank"):
+                raise ValueError(f"rank mismatch at shot {rec_i.get('shot')}: {rec_i.get('rank')} vs {rec_s.get('rank')}")
             expected = sha256(raw_i.rstrip("\n").encode("utf-8")).hexdigest()
             if rec_s.get("pre_reveal_sha256") != expected:
                 raise ValueError(f"pre_reveal_sha256 mismatch at shot {rec_i.get('shot')}")

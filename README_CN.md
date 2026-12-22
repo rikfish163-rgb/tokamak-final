@@ -1,14 +1,38 @@
 # J-TEXT → EAST：托卡马克破裂预警的因果迁移与时序在线主动适配
 
-## 当前研究分支：EAST 360 炮在线适配
+## 当前研究主线：PhysTT-WM v11（EAST `S2_ext2593`，2,593 炮）
 
-本分支最新研究更新至 **2026-11-14**，集中在 [research/east360-online-adaptation](research/east360-online-adaptation/README.md)。
+本分支当前主线为 `PhysTT-WM v11`（预设 `v11_fix3_tail_rank`，简称 `v11_v5`），采用严格按炮序执行的 `lock -> predict -> seal -> reveal -> update` 协议，在 EAST `S2_ext2593`（1,018 炮破裂、1,575 炮安全）上完成统一代码快照 `1507beed1e...` 下的 12 组 3 种子组件消融，并经 Codex 两轮独立复算核验（指标最大误差 `<= 3.33e-16`，31,116 条回执与 24 份账本哈希全部通过）。
 
-- [技术方案](research/east360-online-adaptation/EAST360_TECHNICAL_PROPOSAL_20261114.md)
-- [可直接照着讲的汇报稿](research/east360-online-adaptation/EAST360_TECHNICAL_TALK_20261114.md)
-- [实验明细、逐炮结果与曲线入口](research/east360-online-adaptation/EAST360_TECHNICAL_EVIDENCE_20261114.md)
+- [v11 架构与模块分层图](docs/ARCHITECTURE_V11.md)
+- [`phys_sota` 包使用指南与复现命令](phys_sota/README.md)
+- [v11 内部演进、Phase A2 / Phase B 与 12 组终审总报告](phys_sota/results_transformer_v11_sota/INTERNAL_SOTA_REPORT_V11.md)
+- [v11 审计产物目录索引](phys_sota/results_transformer_v11_sota/README.md)
+- [Pure-EAST 15 块从零重训与 `AdvancedTime` 标注报告](phys_sota/results_transformer_v11_sota/EAST_BLOCK_RETRAIN_REPORT.md)
+- [历史分支归档：EAST 360 炮早期在线适配（2026-11-14）](research/east360-online-adaptation/README.md)
 
-当前主结果为 360 炮 **146／180 及时、34／180 误报**；额外 2,593 炮主阈值误报 **27.56%**，未达标。当前炮内方法和下面保留的 support110／V3C 历史路线使用不同分集、处理与阈值，成绩分别报告。`main` 分支保持原样。
+### `v11_v5` 修复后 3 种子组件消融主表（`S2_ext2593`，统一快照 `1507beed1e...`）
+
+| 窗口 | 分支 | OpTPR (`>30 ms`) | NearTPR | FPR | Timely F1 | Raw pAUC10 | Margin pAUC10 | Rank AUROC | Rank pAUC10 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Full `[0, 2593)` | `M0_frozen` | `67.39±0.00%` | `57.27%` | `16.38%` | `0.6993` | `0.43851` | `0.43777` | `0.8259` | `0.43717±0.00000` |
+| Full `[0, 2593)` | `M1_intra_only` | `71.12±0.00%` | `60.71%` | `16.25%` | `0.7247` | `0.45815` | `0.45007` | `0.8433` | `0.44516±0.00000` |
+| Full `[0, 2593)` | `M2_inter_only` | `90.21±0.30%` | `63.23%` | `17.84%` | `0.8283` | `0.71128` | `0.71503` | `0.9344` | `0.72746±0.00344` |
+| Full `[0, 2593)` | `M3_full_dual` | **`90.34±0.46%`** | **`63.39%`** | `17.65%` | **`0.8301`** | **`0.71467`** | **`0.72094`** | **`0.9381`** | **`0.73124±0.00032`** |
+| `Cold-50` `[0, 50)` | `M2 / M3` | `44.44 / 66.67%` | — | `9.76 / 9.76%` | — | `0.33062 / 0.31075` | `0.32069 / 0.23577` | `0.7814 / 0.8853` | `0.30262 / 0.23577` |
+
+**结论边界（严格遵循审计口径）。** 单独启用炮内（`M1 - M0`：`OpTPR +3.73pp`，精确 McNemar `p = 1.37e-08`）和炮间（`M2 - M0`：`OpTPR +22.82pp`，`Rank pAUC10 +0.29029`）均带来显著增益，其中炮间占主导。在炮间之上叠加快速炮内包（`M3 - M2`）在 `Cold-50` 稳定多挽回 2/9 个及时报警并将全流 `Rank pAUC10` 跨种子标准差收紧 10.8 倍（`0.00344` 降至 `0.00032`），但全流 9 个单种子 `pAUC10` 置信区间均跨零，极低误报点 `TPR@1% FPR` 略低于 `M2`，且该对比包含耦合的快速组件而非单独梯度更新。Phase A2 晋级门判定 `KEEP_V11_V5`，Phase B 两阶段 `#86873` 切换与跨阶段校准属于基于旧快照的探索性研究（在线切换器 0/6 次触发）。
+
+### 工程快速校验入口
+
+```bash
+make lint        # 对 v11 核心模块与单测执行 ruff 检查
+make test-ci     # 运行仓库合同与论文包 CI 测试
+make test-v11    # 运行 v11、Phase B 切换、跨阶段校准与分块重训单测
+make verify-v11  # 校验 12 组主线汇总与单文件 <100 MB 合同
+```
+
+下面保留原始 `support110 / balanced360` v3c 论文包文档与合同说明，两组路线分集与口径独立报告，`main` 分支保持原样。
 
 ---
 
@@ -395,14 +419,20 @@ conda run -n rl_env python -m reproducibility.cli prospective-verify \
 ## 仓库结构
 
 ```text
+Makefile                                               # 统一开发命令（lint / test-ci / test-v11 / verify-v11）
+docs/ARCHITECTURE_V11.md                               # PhysTT-WM v11 架构、因果协议与模块分层
+phys_sota/                                             # PhysTT-WM v11 主线模型、Phase A2/B 脚本与单测
+  README.md                                            # phys_sota CLI 运行与测试指南
+  results_transformer_v11_sota/                        # Codex 终审后的 v11 报告、摘要与压缩账本索引
+adaptive_transfer/                                     # 统一数据 I/O 与精确 Decimal 协议评估工具
 reproducibility/                                       # 数据审计与 v3c 回放 CLI
-experiments/transfer_methods_2026/paper_grade_package/ # 论文、图、账本与验证器
-IMPLEMENTATION_DETAILS_CN.md                            # 损失、价值函数和更新顺序
-config/mainline_code_manifest.json                     # 主线代码/父状态机器清单
-config/splits/                                          # 固定的 J-TEXT/EAST 切分合同
-splits/                                                 # 可读的 J-TEXT 炮号清单
-results/reference/                                      # 小型参考摘要
-tests/                                                  # 复现与实验合同测试
+experiments/transfer_methods_2026/paper_grade_package/ # 历史 v3c 论文包、图、账本与验证器
+IMPLEMENTATION_DETAILS_CN.md                           # 历史 v3c 损失、价值函数和更新顺序
+config/mainline_code_manifest.json                     # v3c 主线代码/父状态机器清单
+config/splits/                                         # 固定的 J-TEXT/EAST 切分合同
+splits/                                                # 可读的 J-TEXT 炮号清单
+results/reference/                                     # 小型参考摘要
+tests/                                                 # 复现与仓库合同测试
 ```
 
 <a id="cn-citation"></a>
