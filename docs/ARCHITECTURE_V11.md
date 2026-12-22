@@ -16,6 +16,27 @@ lock pre-reveal threshold (T6 PID)
 
 No predictor path reads unrevealed outcomes or `adv_time_ms`. Operational timely detection requires an alarm more than 30 ms before `DownTime`, checked with exact `Decimal` arithmetic in `adaptive_transfer/protocol_eval.py`.
 
+## External HDF5 data and 23-channel contract
+
+Raw discharge files stay outside Git and are referenced via `FUSION_DATA_ROOT`:
+
+```text
+$FUSION_DATA_ROOT/
+├── J-TEXT/unified_hdf5/<bucket>/<shot>.hdf5
+└── EAST/unified_hdf5/<bucket>/<shot>.hdf5
+```
+
+Here `bucket = (shot // 100) * 100`. Every HDF5 file must provide `meta/IsDisrupt` and `meta/DownTime` as the sole authoritative outcome labels (no external JSON/CSV overrides HDF5 truth), together with the 23 diagnostic channels (`RAW23`) read by `adaptive_transfer/data_io.py`:
+
+```text
+Bt, CIII, MNM, Mir_VV, Mir_avg_amp, Mir_avg_fre, Z_proxy,
+dx_a, dy_a, ip, mode_number_n, n=1 amplitude, ne_nG, qa_proxy,
+sxr_kurt, sxr_mean, sxr_skew, sxr_var, v_loop, xuv_kurt,
+xuv_ratio, xuv_skew, xuv_var
+```
+
+Canonical J-TEXT rosters live in `splits/{train,val,test}.txt` (`1,353 / 160 / 220`, zero overlap). Locked EAST rosters live in `config/splits/`.
+
 ## Component ablation matrix (`v11_v5` mainline)
 
 The active mainline preset is `v11_fix3_tail_rank` (`v11_v5`). It configures `v11_ip_band_mode="neutral"`, `v11_strict_deadline_mask=True`, `v11_enable_tail_ranking=True`, `v11_use_exact_2step_oof=True`, and `enable_oof_parity_and_fast_refit=True`.

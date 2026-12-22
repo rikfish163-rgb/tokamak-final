@@ -17,7 +17,6 @@ This repository contains the active `PhysTT-WM v11` (`v11_fix3_tail_rank`, refer
 - [v11 master audit report (ablation, Phase A2, Phase B, statistical intervals)](phys_sota/results_transformer_v11_sota/INTERNAL_SOTA_REPORT_V11.md)
 - [Pure-EAST 15-block retraining and `AdvancedTime` labeling report](phys_sota/results_transformer_v11_sota/EAST_BLOCK_RETRAIN_REPORT.md)
 - [Audited v11 artifact directory index](phys_sota/results_transformer_v11_sota/README.md)
-- [HDF5 data contract](DATA_CONTRACT.md)
 
 ## Main results on EAST `S2_ext2593` (2,593 shots)
 
@@ -70,8 +69,7 @@ Read [docs/ARCHITECTURE_V11.md](docs/ARCHITECTURE_V11.md) for the complete modul
 .github/workflows/ci.yml               # GitHub Actions CI (ruff, contract tests, and v11 CPU unit tests)
 Makefile                               # Unified developer commands (lint / test-contract / test-v11 / test-all / verify-v11)
 pyproject.toml                         # Python 3.11 dependencies, pytest, and ruff settings
-DATA_CONTRACT.md                       # J-TEXT / EAST HDF5 schema and split contract
-docs/ARCHITECTURE_V11.md               # PhysTT-WM v11 architecture, causal protocol, and module layers
+docs/ARCHITECTURE_V11.md               # PhysTT-WM v11 architecture, 23-channel data contract, and module layers
 adaptive_transfer/                     # Shared HDF5 I/O (data_io.py) and exact Decimal metrics (protocol_eval.py)
 phys_sota/                             # PhysTT-WM v11 models, Phase A2/B runners, and unit tests
   README.md                            # CLI reproduction guide

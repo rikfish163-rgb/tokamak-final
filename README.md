@@ -17,7 +17,6 @@
 - [v11 实验总报告（消融、Phase A2、Phase B 与统计审计）](phys_sota/results_transformer_v11_sota/INTERNAL_SOTA_REPORT_V11.md)
 - [Pure-EAST 15 块从零重训与 `AdvancedTime` 标注报告](phys_sota/results_transformer_v11_sota/EAST_BLOCK_RETRAIN_REPORT.md)
 - [v11 审计产物索引](phys_sota/results_transformer_v11_sota/README.md)
-- [HDF5 数据合同](DATA_CONTRACT.md)
 
 ## 核心实验结果（EAST `S2_ext2593`，2,593 炮）
 
@@ -70,8 +69,7 @@ lock 阈值 (T6 PID)
 .github/workflows/ci.yml               # GitHub Actions CI（ruff、仓库合同与 v11 CPU 单测）
 Makefile                               # 统一开发命令（lint / test-contract / test-v11 / test-all / verify-v11）
 pyproject.toml                         # Python 3.11 依赖、pytest 与 ruff 配置
-DATA_CONTRACT.md                       # J-TEXT / EAST 原始 HDF5 字段与切分合同
-docs/ARCHITECTURE_V11.md               # PhysTT-WM v11 架构、因果协议与模块分层
+docs/ARCHITECTURE_V11.md               # PhysTT-WM v11 架构、23 通道数据合同与模块分层
 adaptive_transfer/                     # 共享数据加载（data_io.py）与精确 Decimal 评估（protocol_eval.py）
 phys_sota/                             # PhysTT-WM v11 主线模型、Phase A2/B 引擎与核心单测
   README.md                            # 命令行复现指南

@@ -27,22 +27,19 @@ def test_no_tracked_file_at_or_above_100_mb() -> None:
     assert offenders == []
 
 
-def test_bilingual_readmes_are_synced_and_cross_linked() -> None:
-    zh_default = (ROOT / "README.md").read_text(encoding="utf-8")
-    zh_mirror = (ROOT / "README_CN.md").read_text(encoding="utf-8")
+def test_bilingual_readmes_are_cross_linked() -> None:
+    zh = (ROOT / "README.md").read_text(encoding="utf-8")
     en = (ROOT / "README_EN.md").read_text(encoding="utf-8")
 
-    assert zh_default == zh_mirror
-    assert "[English](README_EN.md)" in zh_default
+    assert "[English](README_EN.md)" in zh
     assert "[简体中文](README.md)" in en or "[简体中文（默认）](README.md)" in en
-    assert "PhysTT-WM v11" in zh_default
+    assert "PhysTT-WM v11" in zh
     assert "PhysTT-WM v11" in en
 
 
 def test_markdown_relative_links_resolve() -> None:
     docs = [
         ROOT / "README.md",
-        ROOT / "README_CN.md",
         ROOT / "README_EN.md",
         ROOT / "docs" / "ARCHITECTURE_V11.md",
         ROOT / "phys_sota" / "README.md",
