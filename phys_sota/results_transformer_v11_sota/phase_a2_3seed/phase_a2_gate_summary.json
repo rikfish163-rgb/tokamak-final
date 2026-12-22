@@ -1,0 +1,546 @@
+{
+  "promote_v6": false,
+  "verdict": "KEEP_V11_V5",
+  "seeds": [
+    137,
+    2025,
+    777
+  ],
+  "checks": {
+    "provenance_unique_checkpoint_sha256": {
+      "passed": true,
+      "values": [
+        "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9"
+      ]
+    },
+    "provenance_unique_source_scales_fingerprint": {
+      "passed": true,
+      "values": [
+        "5b00069b0b82"
+      ]
+    },
+    "provenance_unique_source_scales_sha256": {
+      "passed": true,
+      "values": [
+        "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e"
+      ]
+    },
+    "provenance_unique_code_snapshot_sha256": {
+      "passed": true,
+      "values": [
+        "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7"
+      ]
+    },
+    "provenance_unique_torch_version": {
+      "passed": true,
+      "values": [
+        "2.15.0+cu132"
+      ]
+    },
+    "provenance_unique_cuda_version": {
+      "passed": true,
+      "values": [
+        "13.2"
+      ]
+    },
+    "provenance_unique_driver_version": {
+      "passed": true,
+      "values": [
+        "580.196.07"
+      ]
+    },
+    "provenance_all_config_sha256_present": {
+      "passed": true
+    },
+    "provenance_all_deterministic_mode": {
+      "passed": true
+    },
+    "same_gpu_uuid_s2_seed137": {
+      "passed": true,
+      "v5_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+      "v6_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53"
+    },
+    "same_gpu_uuid_s2_seed2025": {
+      "passed": true,
+      "v5_gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9",
+      "v6_gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9"
+    },
+    "same_gpu_uuid_s2_seed777": {
+      "passed": true,
+      "v5_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+      "v6_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53"
+    },
+    "same_gpu_uuid_dev_seed137": {
+      "passed": true,
+      "v5_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+      "v6_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53"
+    },
+    "same_gpu_uuid_dev_seed2025": {
+      "passed": true,
+      "v5_gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9",
+      "v6_gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9"
+    },
+    "same_gpu_uuid_dev_seed777": {
+      "passed": true,
+      "v5_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+      "v6_gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53"
+    },
+    "s2_rank_pauc10_mean_delta": {
+      "passed": true,
+      "value": 0.004032182617644302,
+      "threshold": 0.002,
+      "op": ">="
+    },
+    "s2_rank_pauc10_strict_wins": {
+      "passed": true,
+      "value": 3.0,
+      "threshold": 2.0,
+      "op": ">="
+    },
+    "s2_rank_pauc10_worst_delta": {
+      "passed": true,
+      "value": 0.0010821093335828813,
+      "threshold": -0.002,
+      "op": ">="
+    },
+    "s2_raw_pauc10_mean_delta": {
+      "passed": true,
+      "value": 0.007292023991434656,
+      "threshold": -0.001,
+      "op": ">="
+    },
+    "s2_raw_pauc10_worst_delta": {
+      "passed": true,
+      "value": 0.0011507156890261383,
+      "threshold": -0.005,
+      "op": ">="
+    },
+    "s2_optpr_mean_delta": {
+      "passed": true,
+      "value": 0.003929273084479361,
+      "threshold": -0.0025,
+      "op": ">="
+    },
+    "s2_optpr_worst_delta": {
+      "passed": true,
+      "value": -0.0019646365422397727,
+      "threshold": -0.01,
+      "op": ">="
+    },
+    "s2_neartpr_mean_delta": {
+      "passed": true,
+      "value": 0.002292075965946346,
+      "threshold": -0.005,
+      "op": ">="
+    },
+    "s2_neartpr_worst_delta": {
+      "passed": true,
+      "value": -0.004911591355599154,
+      "threshold": -0.015,
+      "op": ">="
+    },
+    "s2_fpr_mean_delta": {
+      "passed": true,
+      "value": 0.0012698412698412727,
+      "threshold": 0.005,
+      "op": "<="
+    },
+    "s2_fpr_worst_delta": {
+      "passed": true,
+      "value": 0.004444444444444445,
+      "threshold": 0.015,
+      "op": "<="
+    },
+    "s2_max_era_fpr_mean_delta": {
+      "passed": true,
+      "value": -0.0015987210231814448,
+      "threshold": 0.01,
+      "op": "<="
+    },
+    "s2_max_era_fpr_worst_delta": {
+      "passed": true,
+      "value": 0.009592326139088725,
+      "threshold": 0.025,
+      "op": "<="
+    },
+    "dev_optpr_mean_delta": {
+      "passed": true,
+      "value": -0.009259259259259226,
+      "threshold": -0.01,
+      "op": ">="
+    },
+    "dev_optpr_worst_delta": {
+      "passed": true,
+      "value": -0.016666666666666607,
+      "threshold": -0.025,
+      "op": ">="
+    },
+    "dev_rank_pauc10_mean_delta": {
+      "passed": true,
+      "value": -0.004938271604938353,
+      "threshold": -0.005,
+      "op": ">="
+    },
+    "dev_rank_pauc10_worst_delta": {
+      "passed": false,
+      "value": -0.02067901234567915,
+      "threshold": -0.015,
+      "op": ">="
+    }
+  },
+  "failed_checks": [
+    "dev_rank_pauc10_worst_delta"
+  ],
+  "s2_pairs": {
+    "137": {
+      "v5": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/s2_v5_seed137",
+        "preset": "v11_fix3_tail_rank",
+        "seed": 137,
+        "cohort": "S2_ext2593",
+        "n_shots": 2593,
+        "optpr": 0.9056974459724951,
+        "neartpr": 0.6404715127701375,
+        "fpr": 0.1676190476190476,
+        "max_era_fpr": 0.21103117505995203,
+        "raw_auroc": 0.9343655471356846,
+        "raw_pauc10": 0.709180777746593,
+        "rank_auroc": 0.938581719524745,
+        "rank_pauc10": 0.7291015685907631,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "9abe79e82506fc5e76a0e70e4e166155ac087636fd4f3a3eb9fef858e2067ceb",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      },
+      "v6": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/s2_v6_seed137",
+        "preset": "v11_v6_e3_hybrid",
+        "seed": 137,
+        "cohort": "S2_ext2593",
+        "n_shots": 2593,
+        "optpr": 0.9037328094302554,
+        "neartpr": 0.6444007858546169,
+        "fpr": 0.17206349206349206,
+        "max_era_fpr": 0.2038369304556355,
+        "raw_auroc": 0.9355886113449964,
+        "raw_pauc10": 0.719836592135217,
+        "rank_auroc": 0.9375370318395859,
+        "rank_pauc10": 0.7340942401846134,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "26dd2c9aa066ea00fcb8718362caece3d1a4c9a55455d35c1974334a337b8fc3",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      }
+    },
+    "2025": {
+      "v5": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/s2_v5_seed2025",
+        "preset": "v11_fix3_tail_rank",
+        "seed": 2025,
+        "cohort": "S2_ext2593",
+        "n_shots": 2593,
+        "optpr": 0.8968565815324165,
+        "neartpr": 0.6345776031434185,
+        "fpr": 0.17206349206349206,
+        "max_era_fpr": 0.21103117505995203,
+        "raw_auroc": 0.9337112919824119,
+        "raw_pauc10": 0.7169707175601084,
+        "rank_auroc": 0.9341609754576357,
+        "rank_pauc10": 0.729394704836748,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "63e357a9d39be542cc1fe637d44fb800cd8b6f065020bc3d90a0efd2ba461615",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "4",
+        "deterministic_mode": true
+      },
+      "v6": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/s2_v6_seed2025",
+        "preset": "v11_v6_e3_hybrid",
+        "seed": 2025,
+        "cohort": "S2_ext2593",
+        "n_shots": 2593,
+        "optpr": 0.9086444007858546,
+        "neartpr": 0.6424361493123772,
+        "fpr": 0.17396825396825397,
+        "max_era_fpr": 0.2038369304556355,
+        "raw_auroc": 0.937125393706926,
+        "raw_pauc10": 0.7181214332491346,
+        "rank_auroc": 0.9392602987494932,
+        "rank_pauc10": 0.7304768141703308,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "59295e78872b4cb82aa7646df54b2b0ca5c37d40125a21722c20bb2235aa6c0f",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "4",
+        "deterministic_mode": true
+      }
+    },
+    "777": {
+      "v5": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/s2_v5_seed777",
+        "preset": "v11_fix3_tail_rank",
+        "seed": 777,
+        "cohort": "S2_ext2593",
+        "n_shots": 2593,
+        "optpr": 0.9037328094302554,
+        "neartpr": 0.6404715127701375,
+        "fpr": 0.17396825396825397,
+        "max_era_fpr": 0.2014388489208633,
+        "raw_auroc": 0.93323291857673,
+        "raw_pauc10": 0.7057411045623226,
+        "rank_auroc": 0.9363320547603455,
+        "rank_pauc10": 0.7245891414850159,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "b46c868024d9e14b2d0cb3f0c74c20d6a6564250524e5a1304f7386942e7c961",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      },
+      "v6": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/s2_v6_seed777",
+        "preset": "v11_v6_e3_hybrid",
+        "seed": 777,
+        "cohort": "S2_ext2593",
+        "n_shots": 2593,
+        "optpr": 0.9056974459724951,
+        "neartpr": 0.6355599214145383,
+        "fpr": 0.17142857142857143,
+        "max_era_fpr": 0.21103117505995203,
+        "raw_auroc": 0.9344946518227462,
+        "raw_pauc10": 0.7158106464589765,
+        "rank_auroc": 0.937076121869835,
+        "rank_pauc10": 0.7306109084105156,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "e15b6fb4fb513ee8ed16f6fc0222b37680f578352e53d2cb7a8c8ec69eb19958",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      }
+    }
+  },
+  "dev_pairs": {
+    "137": {
+      "v5": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/dev_v5_seed137",
+        "preset": "v11_fix3_tail_rank",
+        "seed": 137,
+        "cohort": "balanced360",
+        "n_shots": 360,
+        "optpr": 0.8611111111111112,
+        "neartpr": 0.8166666666666667,
+        "fpr": 0.15555555555555556,
+        "max_era_fpr": 0.22727272727272727,
+        "raw_auroc": 0.9132407407407408,
+        "raw_pauc10": 0.5978395061728395,
+        "rank_auroc": 0.9227469135802469,
+        "rank_pauc10": 0.6256172839506174,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "a13ea9ec7383c6ee371f90a4bb7f97cdf0ad5576c98bf4a6795f66c22fe82979",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      },
+      "v6": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/dev_v6_seed137",
+        "preset": "v11_v6_e3_hybrid",
+        "seed": 137,
+        "cohort": "balanced360",
+        "n_shots": 360,
+        "optpr": 0.8611111111111112,
+        "neartpr": 0.8166666666666667,
+        "fpr": 0.16111111111111112,
+        "max_era_fpr": 0.20634920634920634,
+        "raw_auroc": 0.9156481481481481,
+        "raw_pauc10": 0.6157407407407407,
+        "rank_auroc": 0.9248456790123457,
+        "rank_pauc10": 0.6425925925925926,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "af6957c07fc23b12aef0e8a6a58d2df0ad8d5f741edd9374ac774d72f86a899a",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      }
+    },
+    "2025": {
+      "v5": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/dev_v5_seed2025",
+        "preset": "v11_fix3_tail_rank",
+        "seed": 2025,
+        "cohort": "balanced360",
+        "n_shots": 360,
+        "optpr": 0.8833333333333333,
+        "neartpr": 0.85,
+        "fpr": 0.16111111111111112,
+        "max_era_fpr": 0.20634920634920634,
+        "raw_auroc": 0.9198765432098767,
+        "raw_pauc10": 0.633641975308642,
+        "rank_auroc": 0.9249999999999999,
+        "rank_pauc10": 0.6256172839506172,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "4e3171757f85466bc2e79c6ffc82d2182a8869b508603a32baa79f5897ec1b8d",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "4",
+        "deterministic_mode": true
+      },
+      "v6": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/dev_v6_seed2025",
+        "preset": "v11_v6_e3_hybrid",
+        "seed": 2025,
+        "cohort": "balanced360",
+        "n_shots": 360,
+        "optpr": 0.8722222222222222,
+        "neartpr": 0.8277777777777777,
+        "fpr": 0.16111111111111112,
+        "max_era_fpr": 0.20634920634920634,
+        "raw_auroc": 0.9155864197530864,
+        "raw_pauc10": 0.6197530864197531,
+        "rank_auroc": 0.921358024691358,
+        "rank_pauc10": 0.6145061728395061,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "bb17215037f844d71a04fdbaa7a0567b16b6264ec743994450869151e5033a81",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "c4047c73-f12b-1562-83b7-7f050eb276d9",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "4",
+        "deterministic_mode": true
+      }
+    },
+    "777": {
+      "v5": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/dev_v5_seed777",
+        "preset": "v11_fix3_tail_rank",
+        "seed": 777,
+        "cohort": "balanced360",
+        "n_shots": 360,
+        "optpr": 0.8777777777777778,
+        "neartpr": 0.8222222222222222,
+        "fpr": 0.16111111111111112,
+        "max_era_fpr": 0.21739130434782608,
+        "raw_auroc": 0.9145987654320987,
+        "raw_pauc10": 0.6450617283950617,
+        "rank_auroc": 0.9214814814814816,
+        "rank_pauc10": 0.6385802469135804,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "d91acb1d3d18737cf17fbe1996d4fbce25bb7a0387cdde71f7fe84c5d71f9625",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      },
+      "v6": {
+        "run_dir": "phys_sota/results_transformer_v11_sota/phase_a2_3seed/dev_v6_seed777",
+        "preset": "v11_v6_e3_hybrid",
+        "seed": 777,
+        "cohort": "balanced360",
+        "n_shots": 360,
+        "optpr": 0.8611111111111112,
+        "neartpr": 0.8055555555555556,
+        "fpr": 0.16666666666666666,
+        "max_era_fpr": 0.2222222222222222,
+        "raw_auroc": 0.9139814814814815,
+        "raw_pauc10": 0.6320987654320988,
+        "rank_auroc": 0.9226851851851853,
+        "rank_pauc10": 0.6179012345679012,
+        "checkpoint_sha256": "ab851e6da49649c8f65674bf35ae5b5f26437ba7725fb94ac34fa731568076f9",
+        "config_sha256": "d2f4ea058a280093ab01f576d69790b592e64d4440dfe6d9d38423becf35ae3f",
+        "source_scales_fingerprint": "5b00069b0b82",
+        "source_scales_sha256": "3e81ae513ab4b7f004eb8a65efb5ffb5759e4f627dc2c48f126ad5eeeb0c048e",
+        "git_rev": "unknown",
+        "code_snapshot_sha256": "22ae49c6a5dc4fa9eb1dd850bbe13d40c8a2e895570d8ccf692cdd8f0f2e3ea7",
+        "torch_version": "2.15.0+cu132",
+        "cuda_version": "13.2",
+        "driver_version": "580.196.07",
+        "gpu_uuid": "7118b386-a120-9d03-f9f1-6e0491d23a53",
+        "gpu_name": "NVIDIA GeForce RTX 4090",
+        "cuda_visible_devices": "2",
+        "deterministic_mode": true
+      }
+    }
+  }
+}
