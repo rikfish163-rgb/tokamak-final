@@ -13,6 +13,7 @@ from typing import Any
 import h5py
 import numpy as np
 
+CODE_ROOT: Path = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT: Path = Path(__file__).resolve().parents[2]
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent
 DEFAULT_CACHE_DIR: Path = PACKAGE_ROOT / ".cache"
@@ -313,12 +314,14 @@ def sanitize_raw23(
 @lru_cache(maxsize=4)
 def _east_membership_sets(data_root_str: str) -> dict[str, frozenset[int]]:
     root = Path(data_root_str)
-    tv_dir = WORKSPACE_ROOT / "shot_list/EAST"
+    tv_dir = CODE_ROOT / "shot_list/EAST"
+    if not tv_dir.exists():
+        tv_dir = WORKSPACE_ROOT / "shot_list/EAST"
     tv_ids: set[int] = set()
     for name in ("Disruption", "Non-disruption"):
         tv_ids.update(map(int, json.loads((tv_dir / f"{name}_EAST_TV.json").read_text())))
 
-    test_dir = WORKSPACE_ROOT / "code/shot_list/TEST"
+    test_dir = CODE_ROOT / "shot_list/TEST"
     if not test_dir.exists():
         test_dir = WORKSPACE_ROOT / "shot_list/TEST"
     test_ids: set[int] = set()
@@ -326,14 +329,14 @@ def _east_membership_sets(data_root_str: str) -> dict[str, frozenset[int]]:
         test_ids.update(map(int, json.loads((test_dir / f"{name}_EAST_Test.json").read_text())))
 
     bal_json = json.loads(
-        (WORKSPACE_ROOT / "code/config/splits/east_hdf5_authoritative_balanced360_v1.json").read_text()
+        (CODE_ROOT / "config/splits/east_hdf5_authoritative_balanced360_v1.json").read_text()
     )
     bal_ids = set(map(int, bal_json["test"]["disruption_shots"])) | set(
         map(int, bal_json["test"]["non_disruption_shots"])
     )
 
     sup_json = json.loads(
-        (WORKSPACE_ROOT / "code/config/splits/east_paper131_split_all_in.json").read_text()
+        (CODE_ROOT / "config/splits/east_paper131_split_all_in.json").read_text()
     )
     sup_ids = set(map(int, sup_json["train"]["disruption_shots"])) | set(
         map(int, sup_json["train"]["non_disruption_shots"])
@@ -359,7 +362,7 @@ def _east_membership_sets(data_root_str: str) -> dict[str, frozenset[int]]:
 
 def load_jtext_splits() -> dict[str, list[int]]:
     """Load exact canonical J-TEXT train/val/test shot lists (1353/160/220)."""
-    splits_dir = WORKSPACE_ROOT / "code/splits"
+    splits_dir = CODE_ROOT / "splits"
     out: dict[str, list[int]] = {}
     for role in ("train", "val", "test"):
         lines = (splits_dir / f"{role}.txt").read_text().splitlines()

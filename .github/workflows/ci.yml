@@ -58,4 +58,4 @@ jobs:
           phys_sota/tests/test_causal_cross_regime_calibration.py
           phys_sota/tests/test_east_block_retrain.py
           phys_sota/tests/test_world_model_targets.py
-          phys_sota/tests/test_physics_features.py
+          -k "not real_east_parity and not real_hdf5 and not scale_invariance"

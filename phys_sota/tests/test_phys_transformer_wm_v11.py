@@ -450,7 +450,9 @@ def test_read_shot_advanced_time_stateless_no_cache(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="invalid AdvancedTime"):
         read_shot_advanced_time("EAST", 400, adv_path=adv_p)
 
-    # Exact parity on real EAST table for a sample of present & absent shots
+
+def test_read_shot_advanced_time_real_east_parity() -> None:
+    # Exact parity on real external EAST table for a sample of present & absent shots
     full_east = read_advanced_time("EAST")
     sample_ids = list(full_east.keys())[:10]
     for sid in sample_ids:
