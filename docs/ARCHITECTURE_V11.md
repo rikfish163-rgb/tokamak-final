@@ -42,7 +42,6 @@ Existing top-level import paths under `phys_sota/` stay flat to keep 270 interna
 | `phys_sota/physics_features.py` | Causal 65-dimensional Tokamak physics feature extractor and `PhysicsSourceScales` |
 | `phys_sota/physics_theorems.py` | Physics theorem feature heads (`extract_phys65_v5`) |
 | `phys_sota/world_model_targets.py` | Multi-channel causal world-model target construction (`WorldModelTargets`) |
-| `phys_sota/world_model_unified.py` | Shared world-model utilities and causal prefix regime helpers |
 | `phys_sota/thresholds_multi.py` | `T6SmoothOOFLogitPIDPolicy` adaptive threshold controller and conformal quantile utilities |
 | `phys_sota/engine.py` | Online stream execution engine, two-step envelope, and Shen `pAUC10` computation |
 | `phys_sota/run_wm_s2_study.py` | `WMDataProvider`, pre-reveal receipt sealing, trace verification, `compute_code_snapshot_sha256`, and `compute_full_runtime_snapshot_sha256` |
@@ -59,13 +58,13 @@ Existing top-level import paths under `phys_sota/` stay flat to keep 270 interna
 | `phys_sota/report_internal_sota_v11.py` | Report generator for `INTERNAL_SOTA_REPORT_V11.md` |
 | `phys_sota/train_source_v11_stride.py` | Source J-TEXT checkpoint trainer for physical-time stride studies (`stride < 4`) |
 
-### 3. Archived baselines and historical comparisons
+### 3. Inherited base modules
 
-Historical modules (`phys_transformer_v5.py` to `phys_transformer_v7.py`, `phys_transformer_ple.py`, `phys_transformer_unified.py`, `models_fast_slow.py`, `online_fusion.py`, `transfer_model.py`, `published_baselines.py`, `nature_*.py`, and `run_*_sota.py`) remain untouched for historical traceability and regression tests. New development should target Layer 1 and Layer 2 modules only.
+Base model modules (`phys_transformer_v5.py` to `phys_transformer_v7.py`, `phys_transformer_ple.py`, and `models_fast_slow.py`) stay in `phys_sota/` because `phys_transformer_wm.py` and `engine.py` inherit core components from them. All unrelated historical baselines and obsolete result directories have been removed from the repository.
 
 ## Provenance and known engineering boundaries
 
-1. Dual snapshot hashing. `collect_env_manifest()` in `phys_sota/run_wm_s2_study.py` records both the legacy 7-file `code_snapshot_sha256` and the 11-file `full_runtime_snapshot_sha256` covering `phys_transformer_wm.py`, `thresholds_multi.py`, `physics_features.py`, and `world_model_unified.py`.
+1. Dual snapshot hashing. `collect_env_manifest()` in `phys_sota/run_wm_s2_study.py` records both the legacy 7-file `code_snapshot_sha256` and the 10-file `full_runtime_snapshot_sha256` covering `phys_transformer_wm.py`, `thresholds_multi.py`, and `physics_features.py`.
 2. Disabled `causal_prefix` mode. `v11_ip_band_mode="causal_prefix"` raises `NotImplementedError` at configuration and encoding boundaries because `X[:, 0]` is a nonnegative current-drop feature rather than a signed `Ip` magnitude proxy. Use `neutral` (`v11_v5` mainline) or `legacy`.
 3. Coupled `M3 - M2` scope. Toggling `use_fast_intra` switches WM-TTT updates, WM residual and surge terms, 5 extra TriView input channels (`105 -> 110`), adaptive OOF intra-peak offset, and refit scales together. Isolating gradient updates alone requires a gradient-disabled control arm.
 4. Separate baseline epochs across studies. Section 7.1 of `INTERNAL_SOTA_REPORT_V11.md` uses the post-OOF-fix `v11_v5` snapshot (`1507beed1e...`, `Rank pAUC10 = 0.73124`). Phase A2 (Section 5) and exploratory Phase B (Section 6) remain anchored to the earlier pre-OOF-fix `v11_v5` snapshot (`22ae49c6...`, `Rank pAUC10 = 0.72770`) and are reported separately.

@@ -18,7 +18,8 @@ Per-shot risk-trace arrays (`*.npz`), raw execution logs (`*.log`), duplicate `*
 | `phase_a2_3seed/` (`phase_a2_gate_summary.json`) | 12 | `22ae49c6a5...` | Matched 3-seed `v11_v5` vs `v11_v6_e3_hybrid` promotion gate on `S2_ext2593` and `balanced360`. Verdict `KEEP_V11_V5` (`31/32` pass, `balanced360` seed 777 breached `-0.015` floor at `-0.02068`). |
 | `phase_b_handoff_{E3_hybrid,E3_adv_safe50_buf20}_h1900_seed{137,2025,777}/` (`phase_b_6run_3seed_summary.json`) | 6 (24 arm ledgers) | `23076bc6eb...` (calib `318ad07a61...`) | Exploratory retrospective `#86873` handoff, patched T6 PID Pure-EAST, and 9-row causal cross-regime calibration grid anchored to pre-OOF-fix `phase_a2_3seed` `v11_v5`. Online switch triggered `0/6` runs. |
 | `s2_east_block_E{0..3}_*/` (`east_block_comparison.json`) | 4 | Block retrain | Single-seed 15-block Pure-EAST `AdvancedTime` ablation (`E0` to `E3`) on `S2_ext2593`. |
-| `dev_v11_*` and `s2_v11_*` | 15 | Exploratory | Single-seed `balanced360` dev ladder, `stride=2` exploration, and early v11 prototype runs (`s2_east_scratch_s5_seed137` predates the T6 `+inf` patch and is superseded by Phase B `A_pure_east_t6pid`). |
+
+*(Early single-seed exploratory prototype runs `dev_v11_*`, `s2_v11_*`, and `s2_east_scratch_s5_seed137` are excluded from the repository.)*
 
 ## Local verification command
 

@@ -10,7 +10,7 @@ Run lint and unit tests using the top-level `Makefile`:
 
 ```bash
 make lint
-make test-ci
+make test-contract
 make test-v11
 make verify-v11
 ```
@@ -24,7 +24,7 @@ Run every command from `/path/to/tokamak-final` (the `code/` checkout root) with
 ```bash
 .venv/bin/python -m phys_sota.phys_transformer_wm_v11 \
   --preset v11_fix3_tail_rank \
-  --ablation M3_full_wm_dual \
+  --mode M3_full_wm_dual \
   --cohort s2 \
   --seed 137 \
   --device cuda \
@@ -33,7 +33,7 @@ Run every command from `/path/to/tokamak-final` (the `code/` checkout root) with
   --out-dir phys_sota/results_transformer_v11_sota/custom_m3_seed137
 ```
 
-Replace `--ablation` with `M0_frozen`, `M1_intra_wm_ttt_only`, or `M2_inter_only` to run the matched ablation arms.
+Replace `--mode` with `M0_frozen`, `M1_intra_wm_ttt_only`, or `M2_inter_only` to run the matched ablation arms.
 
 ### 2. Evaluate the Phase A2 promotion gate (`v11_v5` vs `v11_v6_e3_hybrid`)
 
