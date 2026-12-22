@@ -56,6 +56,23 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = ["--import-mode=importlib"]
 
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [
+  ".venv",
+  ".git",
+  "__pycache__",
+  "phys_sota/.cache",
+  "phys_sota/.cache_v5",
+  "phys_sota/results_*",
+  "research",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E402"]
+
 # The locked CUDA wheels are selected explicitly so the documented environment
 # is the same one used for the published reference run on RTX 5070.
 [[tool.uv.index]]
