@@ -28,7 +28,6 @@ from adaptive_transfer.data_io import (
 )
 from phys_sota.physics_features import (
     CACHE_VERSION,
-    DEFAULT_SOURCE_SCALES,
     FAULT_MASK_NAMES,
     FEATURE_INDEX,
     FEATURE_NAMES,
