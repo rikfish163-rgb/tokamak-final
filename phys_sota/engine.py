@@ -15,7 +15,6 @@ Enforces:
 """
 from __future__ import annotations
 
-import copy
 import gc
 import json
 import math
@@ -51,7 +50,6 @@ from adaptive_transfer.protocol_eval import (
 
 from .models_fast_slow import (
     N_PATHWAYS,
-    PATHWAY_NAMES,
     FastSlowConfig,
     FastSlowModel,
     PathwayRiskOutput,
@@ -59,9 +57,7 @@ from .models_fast_slow import (
     canonical_arch_name,
 )
 from .physics_features import (
-    FEATURE_NAMES,
     N_FEATURES,
-    PATHWAY_DESCRIPTIONS,
     PATHWAY_SLICES,
     STRIDE,
     PhysicsFeatureCache,
@@ -72,11 +68,6 @@ from .physics_features import (
     get_tokamak_spec,
 )
 from .thresholds_multi import (
-    POLICY_NAMES,
-    STATE_S0_SAFE,
-    STATE_S1_WATCH,
-    STATE_S2_CONFIRM,
-    STATE_S3_EMERGENCY,
     BaseThresholdPolicy,
     ThresholdConfig,
     causal_ewma_1d,

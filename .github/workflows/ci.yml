@@ -16,7 +16,9 @@ jobs:
           python-version: "3.11"
       - uses: astral-sh/setup-uv@v5
         with:
-          version: "0.9.21"
+          version: "0.13.10"
+      - name: Verify uv.lock matches pyproject.toml
+        run: uv lock --check
       - name: Install locked CPU audit dependencies
         run: uv sync --frozen --only-group ci --no-install-project
       - name: Install pinned CPU PyTorch and ruff
@@ -25,29 +27,8 @@ jobs:
           torch==2.11.0
           --index-url https://download.pytorch.org/whl/cpu
           && uv pip install --python .venv/bin/python ruff
-      - name: Lint active v11 modules and tests
-        run: >-
-          .venv/bin/ruff check
-          adaptive_transfer/__init__.py
-          adaptive_transfer/data_io.py
-          adaptive_transfer/protocol_eval.py
-          phys_sota/phys_transformer_wm.py
-          phys_sota/phys_transformer_wm_v10.py
-          phys_sota/phys_transformer_wm_v11.py
-          phys_sota/run_wm_s2_study.py
-          phys_sota/thresholds_multi.py
-          phys_sota/eval_phase_a_gate.py
-          phys_sota/two_stage_handoff_study.py
-          phys_sota/causal_cross_regime_calibration.py
-          phys_sota/east_block_retrain_study.py
-          phys_sota/east_scratch_crossover.py
-          phys_sota/report_internal_sota_v11.py
-          phys_sota/train_source_v11_stride.py
-          phys_sota/tests/test_phys_transformer_wm_v11.py
-          phys_sota/tests/test_two_stage_handoff.py
-          phys_sota/tests/test_causal_cross_regime_calibration.py
-          phys_sota/tests/test_east_block_retrain.py
-          tests/test_v11_repo_contract.py
+      - name: Lint repository Python sources and tests
+        run: .venv/bin/ruff check .
       - name: Run repository contract tests
         run: uv run --no-sync pytest -q tests/test_v11_repo_contract.py
       - name: Run PhysTT-WM v11 CPU unit tests

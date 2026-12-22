@@ -28,7 +28,7 @@ import math
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -62,7 +62,7 @@ from .physics_features import (
     N_FEATURES,
     PATHWAY_SLICES,
 )
-from .thresholds_multi import IP_BANDS, SENTINEL, eligible_mask
+from .thresholds_multi import IP_BANDS, eligible_mask
 
 
 def _maybe_njit(fn):
@@ -2322,7 +2322,6 @@ def _build_3horizon_targets(
     """Build calibrated 3-horizon binary targets `(M, 3)` and sample weights `(M, 3)` for
     `[fls (0.45), imm <= 90ms exp-weighted (0.35), pre <= 420ms (0.20)]`.
     """
-    m = len(y_fls)
     y_f = (np.asarray(y_fls, dtype=np.float32) >= 0.5).astype(np.float32)
     lm = np.asarray(lead_ms, dtype=np.float32)
     wb = np.asarray(w_base, dtype=np.float32)

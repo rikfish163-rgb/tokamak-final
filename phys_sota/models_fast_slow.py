@@ -64,7 +64,7 @@ except Exception:  # pragma: no cover
 
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from .thresholds_multi import IP_BANDS, SENTINEL, eligible_mask, is_timely
+from .thresholds_multi import eligible_mask
 
 # ---------------------------------------------------------------------------
 # Pathway Layout & Naming Constants (dynamically synced with physics_features)

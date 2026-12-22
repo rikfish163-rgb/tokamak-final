@@ -3,23 +3,6 @@ SHELL := /bin/bash
 PYTHON := $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else command -v python3; fi)
 RUFF := $(shell if [ -x .venv/bin/ruff ]; then echo .venv/bin/ruff; else command -v ruff; fi)
 
-V11_SOURCES := \
-	adaptive_transfer/__init__.py \
-	adaptive_transfer/data_io.py \
-	adaptive_transfer/protocol_eval.py \
-	phys_sota/phys_transformer_wm.py \
-	phys_sota/phys_transformer_wm_v10.py \
-	phys_sota/phys_transformer_wm_v11.py \
-	phys_sota/run_wm_s2_study.py \
-	phys_sota/thresholds_multi.py \
-	phys_sota/eval_phase_a_gate.py \
-	phys_sota/two_stage_handoff_study.py \
-	phys_sota/causal_cross_regime_calibration.py \
-	phys_sota/east_block_retrain_study.py \
-	phys_sota/east_scratch_crossover.py \
-	phys_sota/report_internal_sota_v11.py \
-	phys_sota/train_source_v11_stride.py
-
 V11_TESTS := \
 	phys_sota/tests/test_phys_transformer_wm_v11.py \
 	phys_sota/tests/test_two_stage_handoff.py \
@@ -34,7 +17,7 @@ CONTRACT_TESTS := tests/test_v11_repo_contract.py
 
 help:
 	@printf "Targets:\n"
-	@printf "  make lint           Run ruff lint checks on active v11 modules and tests\n"
+	@printf "  make lint           Run ruff check across the repository\n"
 	@printf "  make test-contract  Run repository-contract, link, and artifact-integrity tests\n"
 	@printf "  make test-v11       Run PhysTT-WM v11, handoff, calibration, block-retrain, and feature tests\n"
 	@printf "  make test-all       Run lint, test-contract, and test-v11\n"
@@ -42,7 +25,7 @@ help:
 	@printf "  make repo-size      Report tracked file count and top 15 largest tracked files\n"
 
 lint:
-	$(RUFF) check $(V11_SOURCES) $(V11_TESTS) $(CONTRACT_TESTS)
+	$(RUFF) check .
 
 test-contract:
 	$(PYTHON) -m pytest -q $(CONTRACT_TESTS)

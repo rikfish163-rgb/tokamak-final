@@ -19,9 +19,9 @@ from __future__ import annotations
 import inspect
 import math
 from collections import deque
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from decimal import ROUND_CEILING, Decimal
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -388,7 +388,6 @@ def extract_normal_candidate_segments(
     t = np.asarray(times, dtype=np.float64)
     sc = np.where(np.isfinite(scores), scores, SENTINEL)
     half_left = max(1, (seg_len * 3) // 4)
-    half_right = max(1, seg_len - half_left)
 
     selected_intervals: List[Tuple[int, int]] = []
 
