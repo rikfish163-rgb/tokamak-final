@@ -1,14 +1,38 @@
 # J-TEXT → EAST: causal transfer and chronological online adaptation for tokamak disruption warning
 
-## Current research branch: EAST 360-shot online adaptation
+## Current mainline: PhysTT-WM v11 on EAST `S2_ext2593` (2,593 shots)
 
-The latest study, updated through **2026-11-14**, is in [research/east360-online-adaptation](research/east360-online-adaptation/README.md).
+The active mainline on this branch is `PhysTT-WM v11` (preset `v11_fix3_tail_rank`, referred to as `v11_v5`). It runs a strict `lock -> predict -> seal -> reveal -> update` chronological stream on EAST `S2_ext2593` (1,018 disruptive and 1,575 non-disruptive shots). All 12 post-OOF-fix component-ablation runs share the exact 7-file code snapshot `1507beed1e...` and passed two rounds of independent Codex red-team recomputation (metric parity error `<= 3.33e-16`, 31,116 sealed receipts and 24 ledger hashes verified).
 
-- [Technical proposal (Chinese)](research/east360-online-adaptation/EAST360_TECHNICAL_PROPOSAL_20261114.md)
-- [Presentation script (Chinese)](research/east360-online-adaptation/EAST360_TECHNICAL_TALK_20261114.md)
-- [Experimental details, shot-level results and curves](research/east360-online-adaptation/EAST360_TECHNICAL_EVIDENCE_20261114.md)
+- [v11 architecture and module taxonomy](docs/ARCHITECTURE_V11.md)
+- [`phys_sota` package and CLI guide](phys_sota/README.md)
+- [v11 internal evolution, Phase A2, Phase B, and 12-run audit report](phys_sota/results_transformer_v11_sota/INTERNAL_SOTA_REPORT_V11.md)
+- [v11 audited artifact index](phys_sota/results_transformer_v11_sota/README.md)
+- [Pure-EAST 15-block retraining and `AdvancedTime` report](phys_sota/results_transformer_v11_sota/EAST_BLOCK_RETRAIN_REPORT.md)
+- [Archived study: EAST 360-shot online adaptation (2026-11-14)](research/east360-online-adaptation/README.md)
 
-The fixed 360-shot study reports **146/180 timely detections and 34/180 false alarms**. On 2,593 additional archived shots, the main-threshold false-positive rate is **27.56%**, above the acceptance limit. This intra-shot study and the support110/V3C historical route below use different splits, processing and thresholds; their results are reported separately. The `main` branch is unchanged.
+### Post-OOF-fix `v11_v5` 3-seed component ablation (`S2_ext2593`, snapshot `1507beed1e...`)
+
+| Window | Arm | OpTPR (`>30 ms`) | NearTPR | FPR | Timely F1 | Raw pAUC10 | Margin pAUC10 | Rank AUROC | Rank pAUC10 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Full `[0, 2593)` | `M0_frozen` | `67.39±0.00%` | `57.27%` | `16.38%` | `0.6993` | `0.43851` | `0.43777` | `0.8259` | `0.43717±0.00000` |
+| Full `[0, 2593)` | `M1_intra_only` | `71.12±0.00%` | `60.71%` | `16.25%` | `0.7247` | `0.45815` | `0.45007` | `0.8433` | `0.44516±0.00000` |
+| Full `[0, 2593)` | `M2_inter_only` | `90.21±0.30%` | `63.23%` | `17.84%` | `0.8283` | `0.71128` | `0.71503` | `0.9344` | `0.72746±0.00344` |
+| Full `[0, 2593)` | `M3_full_dual` | **`90.34±0.46%`** | **`63.39%`** | `17.65%` | **`0.8301`** | **`0.71467`** | **`0.72094`** | **`0.9381`** | **`0.73124±0.00032`** |
+| `Cold-50` `[0, 50)` | `M2 / M3` | `44.44 / 66.67%` | — | `9.76 / 9.76%` | — | `0.33062 / 0.31075` | `0.32069 / 0.23577` | `0.7814 / 0.8853` | `0.30262 / 0.23577` |
+
+**Claim boundary.** Standalone intra-shot adaptation (`M1 - M0`, `OpTPR +3.73pp`, exact McNemar `p = 1.37e-08`) and standalone inter-shot adaptation (`M2 - M0`, `OpTPR +22.82pp`, `Rank pAUC10 +0.29029`) both deliver statistically significant gains over `M0_frozen`, with inter-shot adaptation accounting for most of the gain. Adding the coupled fast intra-shot package on top of inter-shot (`M3 - M2`) recovers 2 of 9 timely alarms in `Cold-50` and reduces cross-seed `Rank pAUC10` SD by 10.8x (`0.00344` to `0.00032`), but all 9 single-seed full-stream `pAUC10` intervals span zero, `TPR@1% FPR` trails `M2`, and gradient updates are not isolated from other fast features. Phase A2 returned `KEEP_V11_V5`. Phase B `#86873` handoff and causal rescaling remain exploratory on the pre-OOF-fix baseline (online controller switched in 0 of 6 runs).
+
+### Developer workflow commands
+
+```bash
+make lint        # run ruff lint checks on active v11 modules and tests
+make test-ci     # run repository-contract and paper-package CI tests
+make test-v11    # run v11, handoff, causal calibration, and block-retrain tests
+make verify-v11  # verify the 12-run summary and the <100 MB file-size contract
+```
+
+The historical `support110 / balanced360` paper-v3c documentation and reproducibility contracts remain below. The two tracks use different splits and metrics and are reported separately. The `main` branch is unchanged.
 
 ---
 
@@ -291,14 +315,20 @@ The only claim-changing next step is a fully frozen replay on newly acquired chr
 ## Repository layout
 
 ```text
-reproducibility/                                      # data audit and v3c replay CLI
-experiments/transfer_methods_2026/paper_grade_package/ # manuscript, figures, ledgers, validators
-IMPLEMENTATION_DETAILS_CN.md                           # exact losses, values and update order
-config/mainline_code_manifest.json                    # machine-checked mainline inventory
+Makefile                                               # unified developer tasks (lint / test-ci / test-v11 / verify-v11)
+docs/ARCHITECTURE_V11.md                               # PhysTT-WM v11 architecture, causal protocol, and module map
+phys_sota/                                             # PhysTT-WM v11 mainline models, Phase A2/B runners, and tests
+  README.md                                            # phys_sota CLI and test guide
+  results_transformer_v11_sota/                        # Codex-audited v11 reports, summaries, and compressed ledgers
+adaptive_transfer/                                     # shared HDF5 data I/O and exact Decimal evaluation rules
+reproducibility/                                       # data audit and v3c replay CLI
+experiments/transfer_methods_2026/paper_grade_package/ # archived v3c manuscript, figures, ledgers, validators
+IMPLEMENTATION_DETAILS_CN.md                           # archived v3c losses, values, and update order
+config/mainline_code_manifest.json                     # machine-checked v3c mainline inventory
 config/splits/                                         # fixed J-TEXT/EAST split contracts
 splits/                                                # readable J-TEXT shot lists
 results/reference/                                     # compact reference summaries
-tests/                                                 # reproducibility and experiment contract tests
+tests/                                                 # reproducibility and repository contract tests
 ```
 
 ## Citation and license
