@@ -401,7 +401,6 @@ def compute_full_runtime_snapshot_sha256() -> str:
         "adaptive_transfer/protocol_eval.py",
         "phys_sota/engine.py",
         "phys_sota/physics_features.py",
-        "phys_sota/world_model_unified.py",
         "phys_sota/thresholds_multi.py",
         "phys_sota/phys_transformer_wm.py",
         "phys_sota/phys_transformer_wm_v10.py",
